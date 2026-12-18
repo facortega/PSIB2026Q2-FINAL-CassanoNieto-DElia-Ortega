@@ -1,0 +1,50 @@
+\section{Introducción}
+\label{sec:introduccion}
+
+\subsection{Problemática}
+\label{sec:problematica}
+% Fuente: anteproyecto 1.1
+
+El melanoma es un cáncer de piel cuyo pronóstico depende de cuán temprano se lo detecte. Al comienzo se parece mucho a un lunar común, y el dermatólogo lo evalúa con el dermatoscopio, una lente de aumento con iluminación propia. Para hacerlo de forma sistemática usa la regla ABCD, que puntúa la asimetría ($A$, de 0 a 2 según en cuántos ejes es asimétrica la lesión), el borde ($B$, de 0 a 8 según en cuántos sectores el pigmento termina de forma abrupta), los colores ($C$, de 1 a 6) y las estructuras diferenciales, como la red de pigmento o los glóbulos ($D$, de 1 a 5), y los combina en el puntaje dermatoscópico total
+\begin{equation}
+  \mathrm{TDS} = 1{,}3\,A + 0{,}1\,B + 0{,}5\,C + 0{,}5\,D .
+  \label{eq:tds}
+\end{equation}
+Un TDS menor a 4,75 indica una lesión benigna; entre 4,75 y 5,45, una lesión sospechosa, y mayor a 5,45, una lesión probablemente maligna \parencite{nachbar1994}. La evaluación es visual y su precisión depende de la experiencia de quien la hace.
+
+\subsection{Marco teórico}
+\label{sec:marco}
+
+La imagen dermatoscópica es una imagen RGB en la que el color tiene valor diagnóstico, porque depende de la profundidad del pigmento. Los marrones y el negro indican melanina en la epidermis, el azul grisáceo indica melanina en la dermis y el blanco, zonas de regresión. Por eso conviene trabajar en el espacio HSV, que separa el matiz ($H$) y la saturación ($S$) del brillo ($V$). Antes de medirlo hay que lidiar con los artefactos. La lente circular deja esquinas oscuras (viñeteo), y los pelos que cruzan la lesión desplazan el borde segmentado y agregan un color que no le pertenece. Estos pueden quitarse con un cierre morfológico con un elemento estructurante más ancho que un pelo y más chico que la lesión, idea en la que se basa DullRazor \parencite{lee1997}.
+
+Además del color, la regla mira las estructuras diferenciales, que son patrones que se repiten dentro de la lesión y que pueden describirse como textura. Una forma clásica de medirla es la matriz de co-ocurrencia de niveles de gris (GLCM), que cuenta con qué frecuencia aparecen juntos dos niveles de gris a una distancia y dirección dadas, y de la que se obtienen atributos como la entropía, el contraste y la correlación \parencite{haralick1973}. Sin embargo, estas estructuras no se reparten al azar dentro de la lesión. Las estrías, por ejemplo, aparecen en la periferia de la lesión \parencite{sadeghi2013}. Un único número calculado sobre toda la lesión puede entonces promediar zonas que se comportan distinto, y comparar la lesión con la piel vecina permite medir de forma continua el cambio que puntúa el criterio B.
+
+Este detalle puede perderse al guardar las imágenes en JPEG \parencite{wallace1991}, que guarda el color a la mitad de resolución, divide la imagen en bloques de $8\times8$ y cuantiza sus coeficientes de la transformada discreta del coseno según una calidad de 1 a 100, descartando sobre todo las frecuencias altas.
+
+\subsection{Estado del arte}
+\label{sec:estado-arte}
+
+Los sistemas de diagnóstico asistido segmentan la lesión, miden descriptores de forma, color y textura y los entregan a un clasificador \parencite{celebi2007}. Las redes neuronales convolucionales ya alcanzan un desempeño comparable al de los dermatólogos \parencite{esteva2017}, pero no muestran en qué se basa cada decisión ni permiten comprobar si cada criterio se mide bien.
+
+Medir la regla ABCD de forma automática tampoco es una idea nueva. Un trabajo la implementó sobre 200 imágenes dermatoscópicas, 80 de melanomas y 120 de lesiones benignas, y obtuvo una sensibilidad de 91,25\,\% y una especificidad de 95,83\,\% \parencite{kasmi2016}. Otro, sobre PH2, combinó color y textura con una máquina de vectores de soporte y separó melanomas de nevos con una sensibilidad de 99,25\,\% y una especificidad de 99,58\,\% \parencite{oukil2022}. Como referencia humana, el trabajo original de la regla informa 92,8\,\% y 90,3\,\% \parencite{nachbar1994}. Ninguno separa nevos comunes de nevos atípicos y melanomas, que es la pregunta de este trabajo.
+
+Lo que buscamos aportar es una medición revisable paso a paso, en la que cada criterio se compara con el dermatólogo y la clasificación usa la fórmula de la regla, sin entrenar un clasificador.
+
+\subsection{Pregunta, objetivos e hipótesis}
+\label{sec:objetivos}
+
+\paragraph{Pregunta y objetivo general.} ¿Pueden medirse automáticamente los criterios de la regla ABCD, complementarse con descriptores por zona de la lesión y distinguir lesiones sospechosas de lunares comunes? Buscamos desarrollar un algoritmo que haga esas mediciones y estime si la lesión es sospechosa, con una interfaz que muestre cada etapa.
+
+\paragraph{Objetivos específicos.}
+(1)~Quitar los artefactos (viñeteo y pelos) y medir su efecto en la segmentación;
+(2)~caracterizar la pérdida por compresión JPEG;
+(3)~segmentar la lesión y validar contra la máscara manual (Dice);
+(4)~medir A, B y C y comparar A y C con el dermatólogo ($\kappa$ de Cohen);
+(5)~estimar un criterio D adaptado detectando cada estructura en la imagen;
+(6)~construir mapas de características y descriptores por zona y evaluar si mejoran la clasificación al agregarse al TDS;
+(7)~clasificar con el TDS y medir sensibilidad, especificidad y AUC en un conjunto de prueba.
+
+\paragraph{Hipótesis.}
+(H1)~Quitar los pelos con un cierre morfológico mejora la segmentación de las imágenes con pelos respecto de no quitarlos y de un filtro de mediana.
+(H2)~El TDS automático separa las lesiones sospechosas de los nevos comunes, y agregarle términos de textura y de zonas mejora esa separación.
+Como objetivo de máxima, se propuso además evaluar si el desempeño se mantiene sobre imágenes comprimidas con JPEG.

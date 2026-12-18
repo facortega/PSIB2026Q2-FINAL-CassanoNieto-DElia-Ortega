@@ -1,0 +1,38 @@
+\section{Objetivos y diseño}
+\label{sec:objetivos}
+
+\paragraph{Pregunta.} ¿Un clasificador entrenado con descriptores interpretables de la lesión separa mejor las lesiones sospechosas de los lunares comunes que el TDS, y en qué descriptores se apoya para hacerlo?
+
+\paragraph{Objetivo general.} Desarrollar un algoritmo que mejore la imagen dermatoscópica, segmente la lesión, extraiga descriptores clínicos, de textura, de zonas, wavelet y de asimetría de forma y de pigmento, y clasifique la lesión como sospechosa o no con dos modelos de aprendizaje automático distintos, comparándolos con el TDS.
+
+\paragraph{Objetivos de mínima.} (1)~Detectar los pelos con un top-hat y un filtro de crestas y evaluar la detección contra una etiqueta manual; (2)~comparar métodos de relleno de pelos y reflejos; (3)~medir la asimetría del pigmento además de la de la forma; (4)~evaluar la segmentación con más métricas que el Dice; (5)~incorporar descriptores wavelet; (6)~entrenar una SVM y un Random Forest y comparar su desempeño en prueba con el del TDS.
+
+\paragraph{Objetivos de máxima.} Separar las tres clases de PH2 (nevo común, nevo atípico y melanoma); entrenar una red convolucional preentrenada (ResNet-50 \parencite{he2016}) con transferencia de aprendizaje para comparar descriptores diseñados con descriptores aprendidos, y validar los modelos en una base externa (derm7pt \parencite{kawahara2019}). \pendiente{Indicar al final cuáles se alcanzaron.}
+
+\paragraph{Hipótesis.}
+(H1)~En las imágenes que tienen pelos según la etiqueta manual, detectarlos con un top-hat y un filtro de crestas mejora la segmentación respecto del cierre morfológico, sin empeorarla en las imágenes sin pelos.
+(H2)~Los modelos entrenados separan las lesiones sospechosas de los nevos comunes con un AUC mayor que el del TDS.
+(H3)~Agregar los descriptores wavelet mejora esa separación respecto de usar sólo la GLCM.
+(H4)~Medir la asimetría del pigmento además de la de la forma aumenta el acuerdo de A con el dermatólogo.
+
+\paragraph{Diseño del algoritmo.} \pendiente{Diagrama de bloques (figura): imagen $\rightarrow$ mejoramiento (viñeta, pelos, reflejos, relleno, suavizado) $\rightarrow$ segmentación $\rightarrow$ descriptores (criterios ABC con asimetría del pigmento y forma del borde, D por estructuras, GLCM, wavelet, red de pigmento, zonas, superpíxeles) $\rightarrow$ selección/PCA $\rightarrow$ SVM y Random Forest $\rightarrow$ ¿sospechosa?, con el TDS como referencia. Indicar el módulo del repositorio de cada bloque.}
+
+\paragraph{Comparación con otros planteos.} A diferencia de las redes convolucionales \parencite{esteva2017}, cada descriptor mide algo que el dermatólogo reconoce y se valida contra su evaluación; a diferencia de la regla ABCD, la combinación de los descriptores se aprende de los datos. Los trabajos que logran sensibilidades cercanas al 99\,\% en PH2 \parencite{oukil2022} separan sólo melanomas de nevos, mientras que acá los nevos atípicos se agrupan con los melanomas, lo que hace la tarea más difícil y más cercana a la decisión clínica de controlar una lesión. \pendiente{Completar con los trabajos que se agreguen al estado del arte.}
+
+\paragraph{Correspondencia con la consigna.} Tabla~\ref{tab:consigna}.
+
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}p{4.6cm}p{10.6cm}@{}}
+    \toprule
+    Punto obligatorio & Cómo se cubre \\
+    \midrule
+    1. Mejoramiento de imágenes & Viñeta, pelos (top-hat y filtro de crestas), reflejos, comparación de métodos de relleno, suavizado que preserva bordes \\
+    2. Algoritmos vistos en la materia & Segmentación, morfología, criterios ABC, asimetría del pigmento, GLCM, zonas de la lesión \\
+    3. Técnica novedosa & Transformada wavelet, filtro de crestas, Random Walker, maskSLIC y PCA \\
+    4. Dos modelos de AA & SVM con núcleo RBF y Random Forest (de máxima, ResNet-50) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Puntos obligatorios de la consigna y dónde se cubren.}
+  \label{tab:consigna}
+\end{table}

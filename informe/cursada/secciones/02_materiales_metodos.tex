@@ -1,0 +1,156 @@
+\section{Materiales y métodos}
+\label{sec:metodos}
+
+\subsection{Base de datos y alcance}
+\label{sec:base}
+% Módulo: M0
+
+Se usa la base PH2 \parencite{mendonca2013}, del Hospital Pedro Hispano (Portugal), con 200 imágenes dermatoscópicas RGB de 8 bits adquiridas con el mismo equipo, 80 de nevos comunes, 80 de nevos atípicos y 40 de melanomas. Las imágenes tienen 24 tamaños distintos y la lesión ocupa entre el 3\,\% y el 98\,\% de la imagen (mediana 23\,\%). Cada una trae la máscara manual y la evaluación de un dermatólogo (diagnóstico, asimetría, colores y estructuras). Se considera \emph{sospechosa} toda lesión con diagnóstico de nevo atípico o melanoma (120 imágenes) y \emph{no sospechosa} a los nevos comunes (80).
+
+La regla original define D como la cantidad de estructuras presentes entre la red de pigmento, las áreas sin estructura, las estrías, los puntos y los glóbulos, y por eso va de 1 a 5 \parencite{nachbar1994}. PH2 no anota esas mismas estructuras, ya que junta puntos y glóbulos, no anota las áreas sin estructura y sí anota la regresión y el velo azul-blanquecino. Usamos entonces un \emph{D adaptado}, que cuenta cuántas de las cinco estructuras de PH2 marcó el dermatólogo (red atípica, puntos o glóbulos, estrías, regresión y velo) y va de 0 a 5. La red se cuenta sólo cuando es atípica, porque en PH2 todas las lesiones tienen red y la atípica es la que se asocia al melanoma \parencite{argenziano2003}. Así definido, el D medio es 0,65 en los nevos comunes, 1,79 en los atípicos y 3,12 en los melanomas.
+
+Las imágenes se dividieron de forma estratificada y con semilla fija en entrenamiento (140, con 56 nevos comunes, 56 atípicos y 28 melanomas) y prueba (60, con 24, 24 y 12). Todos los umbrales y parámetros se eligen sólo con entrenamiento, y prueba se usa únicamente para las métricas finales.
+
+\subsection{Esquema del algoritmo}
+\label{sec:esquema}
+La figura~\ref{fig:esquema} muestra el recorrido de una imagen por el algoritmo. La compresión (M2) no forma parte de ese recorrido, y se estudia aparte para saber qué se pierde al guardar las imágenes en JPEG.
+
+\begin{figure}[!htb]
+  \centering
+  \definecolor{cdatos}{HTML}{5E6974}
+  \definecolor{cpre}{HTML}{1F5F8B}
+  \definecolor{cseg}{HTML}{2A7F6F}
+  \definecolor{ccar}{HTML}{A8481A}
+  \definecolor{ccla}{HTML}{15212B}
+  \begin{tikzpicture}[>={Stealth[length=1.8mm]}, font=\scriptsize,
+      b/.style={draw=#1, fill=#1!10, line width=0.6pt, align=center, minimum height=0.62cm, inner sep=2pt},
+      f/.style={->, line width=0.7pt, draw=black!75},
+      l/.style={line width=0.7pt, draw=black!75},
+      s/.style={font=\scriptsize\itshape, text=black!75, inner sep=1.5pt},
+      m/.style={draw=#1, dashed, line width=0.5pt, rounded corners=2pt, inner sep=5pt},
+      t/.style={font=\scriptsize\bfseries, text=#1, inner sep=1pt, anchor=south west}]
+    % Fila superior: de la imagen a la máscara
+    \node[b=cdatos, minimum width=1.25cm] (ph2) at (0.65,0) {Imagen\\PH2 (M0)};
+    \node[b=cpre, minimum width=1.7cm] (vin) at (2.85,0) {Detección\\de viñeta};
+    \node[b=cpre, minimum width=1.7cm] (pel) at (5.05,0) {Remoción\\de pelos};
+    \node[b=cseg, minimum width=1.75cm] (can) at (7.75,0) {Canal azul\\suavizado};
+    \node[b=cseg, minimum width=1.95cm] (cre) at (10.1,0) {Crecimiento\\de regiones};
+    \node[b=cseg, minimum width=1.8cm] (pos) at (12.5,0) {Morfología y\\región central};
+    % Compresión, aparte
+    \node[b=cdatos, minimum width=1.7cm] (jpg) at (2.85,1.75) {Compresión\\JPEG};
+    \node[b=cdatos, minimum width=1.7cm] (met) at (5.05,1.75) {PSNR, SSIM\\y $\Delta E$};
+    % Criterios A, B y C
+    \node[b=ccar, minimum width=2.7cm] (a) at (2.85,-2.05) {Asimetría por ejes};
+    \node[b=ccar, minimum width=2.7cm] (bo) at (2.85,-2.8) {Borde por sectores};
+    \node[b=ccar, minimum width=2.7cm] (c) at (2.85,-3.55) {Colores presentes};
+    % Textura y D
+    \node[b=ccar, minimum width=2.7cm] (gl) at (2.85,-5.0) {GLCM de $V$};
+    \node[b=ccar, minimum width=2.3cm] (est) at (6.25,-5.0) {5 detectores\\y conteo (D)};
+    % Zonas y mapas
+    \node[b=ccar, minimum width=2.7cm] (zo) at (2.85,-6.75) {Zonas de la lesión};
+    \node[b=ccar, minimum width=2.3cm] (co) at (6.25,-6.75) {Contrastes\\entre zonas};
+    \node[b=ccar, minimum width=2.3cm] (ma) at (6.25,-7.6) {Mapas de textura};
+    % TDS y clasificación
+    \node[b=ccla, minimum width=1.7cm] (tds) at (10.3,-2.8) {TDS};
+    \node[b=ccla, minimum width=1.7cm] (ext) at (10.3,-5.6) {TDS\\extendido};
+    \node[b=ccla, minimum width=1.9cm] (umb) at (12.75,-4.2) {Umbral clínico\\o de Youden};
+    \node[align=center, font=\scriptsize\bfseries] (sal) at (15.0,-4.2) {Sospechosa\\o común};
+    % Recuadros de los módulos
+    \node[m=cdatos, fit=(jpg)(met)] (fm2) {}; \node[t=cdatos] at (fm2.north west) {M2 · Compresión};
+    \node[m=cpre, fit=(vin)(pel)] (fm1) {}; \node[t=cpre] at (fm1.north west) {M1 · Mejoramiento};
+    \node[m=cseg, fit=(can)(cre)(pos)] (fm3) {}; \node[t=cseg] at (fm3.north west) {M3 · Segmentación};
+    \node[m=ccar, fit=(a)(c)] (fm4) {}; \node[t=ccar] at (fm4.north west) {M4 · Criterios A, B y C};
+    \node[m=ccar, fit=(gl)(est)] (fm5) {}; \node[t=ccar] at (fm5.north west) {M5 · Textura y criterio D};
+    \node[m=ccar, fit=(zo)(co)(ma)] (fm6) {}; \node[t=ccar] at (fm6.north west) {M6 · Zonas y mapas};
+    \node[m=ccla, fit=(tds)(ext)(umb)] (fm7) {}; \node[t=ccla] at (fm7.north west) {M7 · TDS y clasificación};
+    % Flechas de la fila superior
+    \draw[f] (ph2) -- (vin); \draw[f] (vin) -- (pel); \draw[f] (pel) -- (can); \draw[f] (can) -- (cre); \draw[f] (cre) -- (pos);
+    \draw[f, dashed] (ph2.north) |- (jpg.west); \draw[f, dashed] (jpg) -- (met);
+    % Reparto de la imagen mejorada y la máscara
+    \coordinate (bus) at (0.65,-0.95);
+    \draw[l] (pos.south) |- (bus);
+    \node[s, fill=white] at (7.2,-0.95) {imagen mejorada y máscara de la lesión};
+    \draw[l] (bus) -- (0.65,-6.75);
+    \foreach \n in {a,bo,c,gl,zo} {\draw[f] (0.65,0 |- \n.west) -- (\n.west); \fill[black!75] (0.65,0 |- \n.west) circle (1pt);}
+    % Dentro de M5 y M6
+    \draw[f] (gl) -- (est);
+    \draw[f] (zo) -- (co);
+    \fill[black!75] ($(zo.east)+(0.45,0)$) circle (1pt);
+    \draw[f] ($(zo.east)+(0.45,0)$) |- (ma.west);
+    \fill[black!75] ($(gl.east)+(0.45,0)$) circle (1pt);
+    \draw[f] ($(gl.east)+(0.45,0)$) -- ++(0,-0.95) -| (co.north);
+    \node[s, anchor=south west] at (5.0,-5.95) {atributos GLCM};
+    % A, B y C se juntan y van al TDS
+    \coordinate (abc) at (5.1,-2.68);
+    \draw[l] (a.east) -| (abc); \draw[l] (c.east) -| (abc); \draw[l] (bo.east) -- (bo.east -| abc);
+    \draw[f] (abc) -- node[s, above, pos=0.4] {A, B y C} (abc -| tds.west);
+    \draw[f] (est.east) -- ++(0.75,0) |- ($(tds.west)+(0,-0.14)$);
+    \node[s, anchor=west] at (8.18,-3.9) {D};
+    \draw[f] (co.east) -- ++(1.55,0) |- (ext.west);
+    \node[s, anchor=south] at (8.25,-6.75) {2 términos};
+    % M7
+    \draw[f] (tds.south) -- (ext.north);
+    \draw[f] (tds.east) -| (umb.north);
+    \draw[f] (ext.east) -| (umb.south);
+    \draw[f] (umb) -- (sal);
+    \draw[f] (ma.east) -- ++(0.9,0) node[s, anchor=west] {dónde está la información};
+  \end{tikzpicture}
+  \caption{Diagrama de bloques del algoritmo. Los recuadros agrupan los bloques de cada módulo del repositorio, y la línea punteada marca el estudio de compresión, que queda fuera del recorrido principal.}
+  \label{fig:esquema}
+\end{figure}
+
+\subsection{Pre-procesamiento}
+\label{sec:preprocesamiento}
+% Módulo: M1
+Con las imágenes de entrenamiento se eligió el canal de trabajo, calculando en cada imagen el área bajo la curva ROC (AUC) de separar 2000 píxeles de lesión y 2000 de piel con un umbral sobre cada canal (R, G, B, H, S, V, L de Lab y gris).
+
+\textbf{Viñeteo.} Las esquinas oscuras se excluyen con una máscara de píxeles válidos. Un umbral fijo de brillo no sirve, porque captura también zonas oscuras de 124 de las 140 lesiones de entrenamiento. Como la viñeta es circular y centrada, se calcula la mediana de $V$ en anillos concéntricos de 4\,px, que no cambia por una lesión que ocupa sólo parte del anillo. La viñeta empieza en el primer anillo cuya mediana cae por debajo del 60\,\% del anillo más brillante, y nunca antes del 80\,\% de la semidiagonal, para no cortar lesiones grandes.
+
+\textbf{Pelos.} Se detectan con un cierre morfológico del gris con segmentos de 21\,px en 12 orientaciones, y son candidatos los píxeles donde la diferencia entre el cierre y la imagen (\emph{black-hat}) supera 0,10 \parencite{lee1997}. Como la red de pigmento también es oscura y fina, sólo se conservan las regiones de al menos 60\,px de largo, como mucho 8\,px de ancho y un eje mayor de 80\,px o más. Esos píxeles se reconstruyen por \emph{inpainting} \parencite{telea2004} y el resto de la imagen no cambia. Para la hipótesis~1 se compara con no quitar los pelos y con un filtro de mediana de $9\times9$ por canal.
+
+\textbf{Compresión.} Cada imagen de entrenamiento se comprimió con JPEG a calidades 95, 75, 50, 25 y 10, y se midieron la tasa de compresión, el PSNR (en toda la imagen y en la lesión), el SSIM \parencite{wang2004} y la diferencia de color media en la lesión en Lab ($\Delta E$, CIE76), cuyo umbral aproximado de percepción es 2,3.
+
+\subsection{Segmentación}
+\label{sec:segmentacion}
+% Módulo: M3
+Se segmenta sobre el canal azul suavizado con un filtro gaussiano, para que el pigmento y los puntos no dejen un borde dentado. No se suaviza en el mejoramiento porque eso borraría la red que miden M4 y M5.
+
+Se compararon cinco métodos. El umbral de Otsu \parencite{otsu1979} se calcula sólo con los píxeles válidos. El crecimiento de regiones arranca del píxel más oscuro de un recuadro central y agrega vecinos mientras no superen un límite de brillo a mitad de camino entre la lesión (percentil 5 del recuadro) y la piel (percentil 90 de la zona válida), de modo que se adapta a lesiones oscuras y claras. También se probaron \emph{watershed}, k-means en Lab y Chan-Vese \parencite{chan2001} desde el contorno de Otsu. A todas las salidas se les aplica una apertura, un cierre, la selección de la región central y el relleno de huecos. Los parámetros se eligieron con una grilla sobre entrenamiento, tomando la combinación de mayor Dice medio, y se considera mal segmentada una imagen con Dice menor a 0,7.
+
+\subsection{Criterios A, B y C}
+\label{sec:abc}
+% Módulo: M4
+Los criterios se miden sobre la máscara automática y cada umbral se eligió en entrenamiento.
+
+\textbf{Asimetría.} La máscara se refleja sobre sus dos ejes principales, obtenidos de los momentos de segundo orden, y se mide qué fracción de la lesión queda sin pareja. Un eje es asimétrico si esa fracción supera 0,11, el umbral de mayor $\kappa$ con el dermatólogo, y $A$ es la cantidad de ejes asimétricos.
+
+\textbf{Borde.} El contorno se divide en 8 sectores de 45° desde el eje mayor, y en cada uno se promedia el gradiente de Sobel de $V$, sin contar los puntos pegados al marco de la foto. Además del gradiente crudo se probó dividirlo por el salto de brillo entre lesión y piel. Como PH2 no anota $B$, el umbral de sector abrupto es el que mejor separa los nevos comunes de las sospechosas.
+
+\textbf{Color.} Una referencia fija de cada color no sirve, porque en las zonas de color de PH2 el azul grisáceo es casi igual al negro y todo cambia con la luz y el tono de piel. Por eso cada imagen se divide por el color de la piel de un anillo alrededor de la lesión, y así los colores se ordenan con sentido (tabla~\ref{tab:referencias} del anexo). Las referencias son la mediana en HSV de las zonas de cada color en entrenamiento. PH2 no trae zonas rojas, así que revisamos a mano las 7 imágenes con rojo anotado, pero sólo en una (IMD035) había una zona claramente roja, de la que sale esa referencia. Cada píxel se asigna al color más cercano o a la piel, y un color está presente si ocupa más del 5\,\% de la lesión. Se calcula además la circularidad $4\pi\,\text{área}/\text{perímetro}^2$.
+
+\subsection{Textura y criterio D adaptado}
+\label{sec:textura}
+% Módulo: M5
+La GLCM se calcula sobre $V$ con los pares de píxeles dentro de la lesión, promediada en cuatro direcciones, y de ella se obtienen la energía, la entropía, el contraste, el IDM, la correlación, el \emph{cluster shade} y el \emph{cluster prominence} \parencite{haralick1973}. Se usan 32 niveles y distancia 1, la escala de las líneas finas de la red.
+
+El D adaptado se estima como lo cuenta el dermatólogo, buscando cada estructura con una medida basada en cómo se ve. Para la red atípica, que tiene líneas de distinto grosor y zonas sin red, se mide cuánto varía el contraste local (desvío sobre media del mapa de contraste de M6), ya que la red se reconoce por su textura \parencite{anantha2004}. Los puntos y glóbulos se cuentan por unidad de área \parencite{maglogiannis2015} con un \emph{black-hat} con un disco de 6\,px y una apertura con un disco de 2\,px que borra las líneas de la red. Las estrías, líneas oscuras que salen radialmente del borde \parencite{sadeghi2013}, se marcan con la matriz Hessiana y se mide qué parte de un anillo de 15\,px a cada lado del borde tiene líneas que apuntan hacia afuera. La regresión y el velo se reconocen por el color \parencite{dileo2010,celebi2008}. La regresión es más clara y menos saturada que la piel, y como M3 suele dejarla fuera de la máscara, se busca en la envolvente convexa. El velo, única estructura azulada, se mide con el percentil 90 de $B-R$ en la lesión. Cada estructura está presente si su medida supera un umbral, y D es la cantidad detectada. Los umbrales se eligen en entrenamiento con el índice de Youden \parencite{youden1950}, $J = \text{sensibilidad} + \text{especificidad} - 1$, que equilibra no perder estructuras y no inventarlas.
+
+\subsection{Zonas de la lesión y mapas de características}
+\label{sec:zonas}
+% Módulo: M6
+Siguiendo la devolución del anteproyecto, se miran por separado el centro, la periferia y la interfase con la piel, definidos con la transformada de distancia al borde (figura~\ref{fig:zonas} del anexo). El centro es donde la distancia supera la mitad de su máximo y la periferia es el resto. Las interfases interna y externa son anillos de 15\,px a cada lado del borde, ancho que sale del perfil de brillo, que en entrenamiento llega al 90\,\% del de la piel a 12\,px (mediana) y 19\,px (percentil 75).
+
+En cada zona se miden el color medio en HSV y los atributos GLCM de $V$, y con ellos 10 contrastes, periferia menos centro y piel menos lesión para $H$, $S$, $V$, contraste y entropía. Los mapas de atributos GLCM, en ventanas de 31\,px cada 8\,px, muestran dónde está la información.
+
+\subsection{Clasificación y evaluación}
+\label{sec:clasificacion}
+\label{sec:evaluacion}
+% Módulo: M7
+Una lesión es sospechosa si su TDS (ec.~\ref{eq:tds}) supera un umbral. Se compara el umbral clínico (4,75), fijado para el D original, con el de Youden en entrenamiento. Para la hipótesis 2, el TDS extendido suma dos de los 10 contrastes de zonas, de color y de textura, estandarizados con la media y el desvío de entrenamiento, y se vuelve a elegir el umbral. Los términos, elegidos en entrenamiento, son la saturación de periferia menos centro (AUC 0,76) y la de piel menos lesión (AUC 0,69). Se descartó el contraste de $V$ entre piel y lesión (AUC 0,74) porque su correlación de Spearman con el primero es $\rho=0{,}68$, mientras que la de los dos elegidos es $0{,}08$.
+
+La segmentación se compara con la máscara de PH2 mediante el coeficiente de Dice, y A, C y D con el dermatólogo mediante el $\kappa$ de Cohen \parencite{cohen1960}, que entre 0,21 y 0,40 indica acuerdo aceptable y entre 0,41 y 0,60, moderado \parencite{landis1977}. Para H1 se usa la prueba de Wilcoxon de rangos con signo, porque el Dice se mide de a pares en las mismas imágenes. El intervalo de confianza del 95\,\% del AUC sale de un \emph{bootstrap} de percentiles con 2000 sorteos con reposición dentro de cada grupo, y dos AUC se comparan con el mismo sorteo, considerando significativa la diferencia si su intervalo no incluye al cero.
+
+\subsection{Interfaz gráfica y código}
+\label{sec:interfaz}
+\label{sec:codigo}
+La interfaz, en tkinter (figura~\ref{fig:interfaz} del anexo), se abre con \texttt{python interfaz/app.py}. Se elige una imagen de prueba de PH2 o una propia y se aprieta \emph{Procesar imagen}, que corre el algoritmo con las mismas funciones de los módulos. La columna izquierda muestra cada paso, y las pestañas, el avance, el resultado con A, B, C, D, el TDS, el TDS extendido y la clasificación junto a lo anotado por el dermatólogo, los ejes, el borde y el mapa de colores, las zonas y los mapas de textura, y los atributos GLCM. El código está en el \href{https://github.com/facortega/PSIB2026Q2-TPI-Grupo02-CassanoNieto-DElia-Ortega}{repositorio} de la carátula, con un \texttt{.py} y un cuaderno por módulo (tabla~\ref{tab:archivos} del anexo), y la entrega incluye la presentación oral (\texttt{PSIB2026Q2-TPI-Grupo02-presentacion.pptx}).

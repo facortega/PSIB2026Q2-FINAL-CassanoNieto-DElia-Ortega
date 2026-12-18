@@ -1,0 +1,10 @@
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+La segmentación cumplió su objetivo, con un Dice medio de 0,916 en prueba y fallas en sólo 4 de las 200 imágenes. La hipótesis 1 no se confirmó, porque quitar los pelos con un cierre no mejoró la segmentación, ya que el detector confunde con pelos parte de la red y de la textura oscura.
+
+A coincide de forma aceptable ($\kappa=0{,}38$) y falla cuando la asimetría está en el color y no en la forma, C coincide poco ($\kappa=0{,}24$) y B separa poco porque en PH2 los nevos comunes tienen el borde más nítido. Para D buscamos cada estructura por separado, como hace el dermatólogo. El velo y la regresión se detectan bien en prueba (AUC 0,93 y 0,79), y el D resultante separa los grupos (AUC 0,67), aunque acierta el valor exacto en pocas imágenes.
+
+El TDS automático separa las lesiones sospechosas de los nevos comunes (AUC 0,77), lo que confirma la primera parte de la hipótesis 2. Agregarle los contrastes de zonas, que resultaron de color y no de textura, no la mejoró de forma significativa, y la segunda parte no se confirma. Con el umbral de Youden, el TDS alcanza en prueba una sensibilidad de 0,69 y una especificidad de 0,88, por debajo del dermatólogo con la regla original (92,8\,\% y 90,3\,\%) y del estado del arte, aunque esos trabajos no incluyen los nevos atípicos entre las lesiones a detectar, lo que hace más difícil nuestra distinción.
+
+Las limitaciones principales son la base, chica y de un solo hospital, la prueba de sólo 60 imágenes y los detectores de red atípica y de puntos y glóbulos, poco precisos. Proponemos mejorar esos detectores y el de pelos, sumar la circularidad, que separó casi igual que A, como término del TDS, repetir el algoritmo sobre imágenes comprimidas, que no se llegó a hacer, y validarlo con otra base.

@@ -1,0 +1,109 @@
+\documentclass[11pt,a4paper]{article}
+% =============================================================================
+% Informe del EXAMEN FINAL. Formato que pide la consigna:
+%   - máximo 10 páginas (con figuras y tablas), sin carátula, índice ni referencias
+%   - anexo de hasta 3 páginas
+%   - Arial o Times New Roman, 11 pt, interlineado 1,15, márgenes de 2,5 cm
+%   - informe AUTÓNOMO: reescrito entero, lo de la cursada y lo nuevo en un solo hilo
+%     (no una lista de cambios). El informe de la cursada queda en cursada/ como referencia.
+%   - nombre del PDF: PSIB2026Q2-FINAL-CassanoNieto DElia Ortega.pdf
+% =============================================================================
+
+% --- Idioma y tipografía (Times, 11 pt, 1,15, 2,5 cm) ---------------------------
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{newtxtext,newtxmath}        % Times New Roman
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+
+% --- Matemática, figuras y tablas ---------------------------------------------
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}}
+\graphicspath{{figuras/}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+
+% --- Bibliografía: numerada, en orden de aparición -----------------------------
+\usepackage{csquotes}
+\usepackage[style=numeric,sorting=none,backend=biber]{biblatex}
+\addbibresource{referencias.bib}
+
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks,pdftitle={PSIB2026Q2-FINAL-CassanoNieto DElia Ortega}]{hyperref}
+
+% --- Marcas de trabajo pendiente ----------------------------------------------
+% Para la entrega: cambiar \borradortrue por \borradorfalse.
+\newif\ifborrador
+\borradortrue
+\newcommand{\pendiente}[1]{\ifborrador{\color{red}\textbf{[PENDIENTE]} #1}\fi}
+% Quién escribe cada parte: \frente{A}, \frente{B} o \frente{C} (sólo se ve en el borrador)
+\newcommand{\frente}[1]{\ifborrador{\color{blue!60!black}\small\textsf{[Frente #1]}}\fi}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \includegraphics[width=6.5cm]{logo_itba}\par
+  \vspace{0.5cm}
+  {\large Instituto Tecnológico de Buenos Aires\par}
+  \vspace{0.3cm}
+  {\large 16.63 Procesamiento de Señales e Imágenes Biomédicas\par}
+  {2026 --- Segundo cuatrimestre\par}
+  \vspace{2cm}
+  {\LARGE\bfseries Clasificación de lesiones dermatoscópicas\\sospechosas con aprendizaje automático\par}
+  \vspace{0.4cm}
+  {\Large Examen final --- Trabajo práctico de imágenes\par}
+  \vspace{0.3cm}
+  {\small \pendiente{link al repositorio del final}\par}
+  \vspace{2cm}
+  {\large Grupo 2\par}
+  \vspace{0.8cm}
+  \begin{tabular}{ll}
+    \toprule
+    Integrante & Legajo \\
+    \midrule
+    Cassano Nieto, Facundo Tomás & 65555 \\
+    D'Elía, Lucas Valentín & 65414 \\
+    Ortega, Facundo & 65560 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.2cm}
+
+  {\small Docentes: Roberto Sebastián Tomás, Lucila Capurro,\\ Francisco Joaquín Tassara y Victoria Reppucci\par}
+  \vfill
+  {\large \pendiente{fecha de entrega}\par}
+\end{titlepage}
+
+% Resumen e índice en romanos: el cuerpo (10 páginas) arranca en la página 1
+\pagenumbering{roman}
+\input{secciones/00_resumen}
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% Secciones obligatorias de la consigna del final
+\input{secciones/01_estado_del_arte}
+\input{secciones/02_problematica}
+\input{secciones/03_objetivos_diseno}
+\input{secciones/04_desarrollo}
+\input{secciones/05_resultados}
+\input{secciones/06_conclusion}
+
+\clearpage
+\printbibliography[heading=bibintoc,title={Referencias}]
+
+% Anexo (máximo 3 páginas)
+\clearpage
+\appendix
+\input{secciones/07_anexo}
+
+\end{document}

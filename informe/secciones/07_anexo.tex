@@ -1,0 +1,29 @@
+\section{Anexo}
+\label{sec:anexo}
+% Máximo 3 páginas.
+
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lp{5.2cm}p{7.6cm}@{}}
+    \toprule
+    Carpeta & Archivo & Contenido \\
+    \midrule
+    raíz & \texttt{main.py} & Verifica módulos y tareas, procesa las imágenes y genera la tabla de características \\
+    M0 & \texttt{carga\_de\_datos.py/.ipynb} & Lectura de PH2, partición y etiqueta manual de pelos \\
+    M1 & \texttt{mejoramiento.py}, \texttt{mejoramiento\_final.ipynb} & Viñeta, pelos (cierre y crestas), relleno, reflejos y suavizado \\
+    M2 & \texttt{compresion.py/.ipynb} & Compresión JPEG (de la primera etapa; fuera del alcance del final) \\
+    M3 & \texttt{segmentacion.py}, \texttt{segmentacion\_final.ipynb} & Crecimiento de regiones, Random Walker y métricas de segmentación \\
+    M4 & \texttt{criterios\_abc.py}, \texttt{criterios\_final.ipynb} & A (forma y pigmento), B, C, circularidad, forma del borde y superpíxeles \\
+    M5 & \texttt{textura\_criterio\_d.py/.ipynb} & GLCM, criterio D por estructuras, wavelet y red de pigmento \\
+    M6 & \texttt{zonas\_y\_mapas.py/.ipynb} & Zonas de la lesión y mapas de características \\
+    M7 & \texttt{clasificacion\_resultados.py/.ipynb} & TDS, umbrales, métricas e intervalos por \emph{bootstrap} \\
+    M8 & \texttt{modelos.py/.ipynb} & Selección, PCA, SVM, Random Forest, evaluación e importancia \\
+    herramientas & \texttt{*.py} & Procesamiento completo, verificación, gráficos y lesiones de prueba \\
+    interfaz & \texttt{app.py} & Interfaz gráfica \\
+    \bottomrule
+  \end{tabular}
+  \caption{Archivos de Python del repositorio. Cada módulo M$n$ está en \texttt{modulos/m$n$\_\ldots/}.}
+  \label{tab:archivos}
+\end{table}
+
+\pendiente{Figuras y tablas complementarias que no entren en las 10 páginas.}
