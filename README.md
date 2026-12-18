@@ -122,7 +122,7 @@ Lo de la cursada no se tocó: sigue funcionando y sirve de referencia para las c
 | Tarea | Función / archivo | Estado |
 |---|---|---|
 | C1 Wavelet | `atributos_wavelet()` en M5 | **hecho** (con la máscara manual; se recalcula al integrar) |
-| C2 Red de pigmento | `red_pigmento_crestas()` en M5 | pendiente (usa `filtro_crestas()` de A2) |
+| C2 Red de pigmento | `red_pigmento_crestas()` en M5 | **hecho** (con la máscara manual; se recalcula al integrar) |
 | C3 Correlación vs. PCA | `FiltroCorrelacion`, `armar_pipeline()` en M8 | **hecho**, se repite con la tabla final |
 | C4 SVM y Random Forest | `entrenar()` en M8 | **hecho**, se reentrena con la tabla final |
 | C5–C7 Evaluación, hipótesis 2 y 3, importancia | `evaluar_en_prueba()`, `importancia()` en M8 | programado; corrida final pendiente |
