@@ -306,18 +306,47 @@ def atributos_wavelet(gris, mascara, wavelet=WAVELET, niveles=NIVELES_WAVELET):
 
 
 # ============================ FINAL (frente C): red de pigmento ============================
+# C2 del anteproyecto del final. La red de pigmento son líneas oscuras y finas que se cruzan
+# como un panal. El filtro de crestas (Frangi, en M1) responde a estructuras alargadas, así que
+# su respuesta dentro de la lesión es una medida DIRECTA de cuánta red hay, a diferencia del
+# detector de la cursada (variación del contraste local), que la medía de forma indirecta.
 
-UMBRAL_RED = None    # PENDIENTE (C2): respuesta del filtro de crestas a partir de la cual hay "línea"
+MARGEN_BORDE_RED = 5     # px: se descarta un anillo junto al borde, porque el salto lesión-piel
+                         # no es red y el filtro también responde ahí
+UMBRAL_RED = 0.0137      # respuesta a partir de la cual un píxel es "línea de red"; elegido en
+                         # el cuaderno de M8 con entrenamiento (ver CANDIDATOS_UMBRAL_RED)
+CANDIDATOS_UMBRAL_RED = tuple(np.round(np.geomspace(0.005, 0.2, 12), 4))
 
 
-def red_pigmento_crestas(gris, mascara):
-    """C2: medida directa de la red de pigmento con el filtro de crestas del frente A.
+def respuesta_crestas_lesion(gris, mascara):
+    """Respuesta del filtro de crestas en cada píxel del interior de la lesión.
+
+    Se filtra sólo el rectángulo de la lesión (más 10 px de margen), que es más rápido que toda
+    la imagen, y se descarta un anillo de MARGEN_BORDE_RED px junto al borde.
 
     Entra: gris (canal V de la imagen mejorada), mascara bool de la lesión
-    Sale : dict con
-        "respuesta_media"   media de mejoramiento.filtro_crestas() dentro de la lesión
-        "fraccion_red"      fracción de la lesión con respuesta > UMBRAL_RED
-
-    PENDIENTE (C2): implementar; UMBRAL_RED con entrenamiento (contra derm_red_pigmento).
+    Sale : array 1D con la respuesta de cada píxel del interior
     """
-    raise NotImplementedError("C2: falta programar red_pigmento_crestas()")
+    filas, cols = np.nonzero(mascara)
+    rec = (slice(max(filas.min() - 10, 0), filas.max() + 11), slice(max(cols.min() - 10, 0), cols.max() + 11))
+    respuesta = mejoramiento.filtro_crestas(np.asarray(gris, float)[rec])
+    interior = ndi.binary_erosion(mascara, iterations=MARGEN_BORDE_RED)[rec]
+    if not interior.any():                       # lesión muy chica: se usa la máscara entera
+        interior = mascara[rec]
+    return respuesta[interior]
+
+
+def red_pigmento_crestas(gris, mascara, umbral=None):
+    """C2: medida directa de la red de pigmento con el filtro de crestas del frente A.
+
+    Entra: gris (canal V de la imagen mejorada), mascara bool de la lesión,
+           umbral (None = UMBRAL_RED, elegido con entrenamiento)
+    Sale : dict con
+        "respuesta_media"   media de la respuesta del filtro dentro de la lesión: cuánta "línea" hay
+        "fraccion_red"      fracción de la lesión con respuesta > umbral: cuánta superficie es red
+    """
+    umbral = UMBRAL_RED if umbral is None else umbral
+    if umbral is None:
+        raise NotImplementedError("C2: falta elegir UMBRAL_RED con entrenamiento (cuaderno de M8)")
+    x = respuesta_crestas_lesion(gris, mascara)
+    return {"respuesta_media": float(x.mean()), "fraccion_red": float((x > umbral).mean())}

@@ -223,3 +223,206 @@ def comparar_variantes(tabla, variantes, repeticiones=10):
             fila[nombre] = m7.auc(puntaje(modelo, X[val]), y[val])
         filas.append(fila)
     return pd.DataFrame(filas)
+
+
+# =============================== CORRIDA FINAL (C5, C6, C7) ===============================
+# Todo lo de la evaluación final en una sola función, para que el día de la corrida sea
+# correr una celda. Primero se elige todo con entrenamiento (reducción, hiperparámetros,
+# umbrales) y recién al final se mira prueba, UNA vez.
+
+from dataclasses import dataclass, field as _campo
+
+NOMBRES = {"svm": "SVM", "rf": "Random Forest"}
+CRITERIOS_ABCD = ("A", "B", "C", "D")
+
+# Grupos de descriptores para la importancia por grupo: (nombre, prefijos o nombres exactos)
+GRUPOS = (
+    ("criterios ABCD", ("A", "B", "C", "D")),
+    ("forma (circularidad y borde)", ("circularidad", "forma_")),
+    ("asimetría del pigmento", ("asim_",)),
+    ("GLCM", ("glcm_",)),
+    ("detectores de estructuras", ("estr_",)),
+    ("red por crestas", ("red_",)),
+    ("wavelet", ("wav_",)),
+    ("zonas", ("zona_",)),
+    ("superpíxeles", ("sp_",)),
+)
+
+
+def grupos_de_descriptores(columnas):
+    """Reparte las columnas en los GRUPOS (los que queden sin grupo van a "otros").
+
+    Sale : dict {nombre del grupo: lista de columnas}, sólo con los grupos que tienen columnas
+    """
+    grupos, usadas = {}, set()
+    for nombre, claves in GRUPOS:
+        cols = [c for c in columnas if c in claves or any(c.startswith(k) for k in claves if k.endswith("_"))]
+        if cols:
+            grupos[nombre] = cols
+            usadas |= set(cols)
+    resto = [c for c in columnas if c not in usadas]
+    if resto:
+        grupos["otros"] = resto
+    return grupos
+
+
+def importancia_por_grupo(estimador, X_prueba, y_prueba, columnas, repeticiones=50):
+    """Importancia por permutación de GRUPOS de descriptores sobre prueba.
+
+    Igual que importancia(), pero se mezclan a la vez todas las columnas de un grupo, con la
+    MISMA permutación de filas (cada imagen recibe todos los valores del grupo de otra imagen).
+    Así el modelo no puede "reemplazar" un descriptor por otro parecido del mismo grupo, y la
+    caída del AUC mide cuánto aporta ese tipo de información en total.
+
+    Sale : DataFrame con grupo, cantidad de columnas, importancia media y desvío, ordenado
+    """
+    X = np.asarray(X_prueba, float)
+    y = np.asarray(y_prueba, bool)
+    base = m7.auc(puntaje(estimador, X), y)
+    rng = np.random.default_rng(SEMILLA)
+    filas = []
+    for nombre, cols in grupos_de_descriptores(columnas).items():
+        idx = [columnas.index(c) for c in cols]
+        caidas = []
+        for _ in range(repeticiones):
+            Xm = X.copy()
+            Xm[:, idx] = X[rng.permutation(len(X))][:, idx]
+            caidas.append(base - m7.auc(puntaje(estimador, Xm), y))
+        filas.append({"grupo": nombre, "columnas": len(cols), "importancia": float(np.mean(caidas)),
+                      "desvio": float(np.std(caidas))})
+    return pd.DataFrame(filas).sort_values("importancia", ascending=False, ignore_index=True)
+
+
+@dataclass
+class ResultadosFinales:
+    """Lo que devuelve corrida_final(). Cada tabla va al informe tal cual."""
+    metricas: pd.DataFrame                    # C5: una fila por clasificador (TDS y modelos)
+    hipotesis: pd.DataFrame                   # C6: diferencias de AUC con su intervalo (H2 y H3)
+    cv_repetida: pd.DataFrame                 # C5: AUC por partición sobre las 200 (modelos y TDS)
+    importancias: dict                        # C7: {modelo: DataFrame de importancia por permutación}
+    importancias_grupo: dict                  # C7: {modelo: DataFrame de importancia por grupo}
+    seleccion: pd.DataFrame                   # qué reducción e hiperparámetros se eligieron (con entrenamiento)
+    puntajes: dict = _campo(default_factory=dict)   # {clasificador: puntaje de prueba}, para las ROC
+    real: np.ndarray = None                   # verdad de prueba
+
+
+def corrida_final(tabla, repeticiones_cv=10, repeticiones_importancia=50, repeticiones_bootstrap=2000):
+    """C5 a C7 completos sobre la tabla final.
+
+    Pasos:
+      1. Para cada modelo (SVM y RF), con TODOS los descriptores: búsqueda en grilla con correlación
+         y con PCA, y se queda con la reducción de mejor AUC de validación cruzada (entrenamiento).
+      2. La misma búsqueda SIN los descriptores wavelet (misma reducción), para la hipótesis 3.
+      3. Umbral de Youden de cada modelo con predicciones fuera de la partición (entrenamiento).
+         El TDS se evalúa con el umbral clínico (4,75) y con el de Youden de entrenamiento.
+      4. Prueba, UNA vez: métricas de cada clasificador (C5), diferencias de AUC con el mismo
+         bootstrap (C6: H2 modelo − TDS; H3 con − sin wavelet), importancia por permutación de
+         cada descriptor y de cada grupo de descriptores (C7).
+      5. Validación cruzada repetida sobre las 200, como complemento (60 imágenes son pocas).
+
+    Entra: tabla   DataFrame con "conjunto", "sospechosa", A, B, C, D y los descriptores
+           repeticiones_*  se pueden bajar para un ensayo rápido
+    Sale : ResultadosFinales
+    """
+    e = tabla[tabla["conjunto"] == "entrenamiento"].reset_index(drop=True)
+    p = tabla[tabla["conjunto"] == "prueba"].reset_index(drop=True)
+    ye, yp = e["sospechosa"].to_numpy(bool), p["sospechosa"].to_numpy(bool)
+    columnas = columnas_descriptores(tabla)
+    columnas_sin_wav = columnas_descriptores(tabla, excluir_prefijos=("wav_",))
+    hay_wavelet = len(columnas_sin_wav) < len(columnas)
+
+    tds_e = np.asarray(m7.tds(e["A"], e["B"], e["C"], e["D"]), float)
+    tds_p = np.asarray(m7.tds(p["A"], p["B"], p["C"], p["D"]), float)
+    puntajes = {"TDS": tds_p}
+    filas = [evaluar_en_prueba("TDS (umbral clínico 4,75)", tds_p, m7.UMBRAL_SOSPECHOSA, yp),
+             evaluar_en_prueba("TDS (umbral de Youden)", tds_p, m7.umbral_youden(tds_e, ye), yp)]
+    seleccion, hipotesis, importancias, importancias_grupo, finales = [], [], {}, {}, {}
+
+    for modelo, nombre in NOMBRES.items():
+        busquedas = {r: entrenar(tabla, modelo, r, columnas) for r in ("correlacion", "pca")}
+        reduccion = max(busquedas, key=lambda r: busquedas[r].best_score_)
+        est = busquedas[reduccion].best_estimator_
+        finales[nombre] = (est, columnas)
+        seleccion.append({"modelo": nombre, "descriptores": len(columnas), "reducción": reduccion,
+                          "AUC CV correlación": busquedas["correlacion"].best_score_,
+                          "AUC CV PCA": busquedas["pca"].best_score_,
+                          "hiperparámetros": {k.replace("clf__", ""): v for k, v in busquedas[reduccion].best_params_.items()}})
+        Xe, Xp = e[columnas].to_numpy(float), p[columnas].to_numpy(float)
+        umbral = umbral_entrenamiento(est, Xe, ye)
+        s = puntaje(est, Xp)
+        puntajes[nombre] = s
+        filas.append(evaluar_en_prueba(nombre, s, umbral, yp))
+        d = m7.diferencia_auc(s, tds_p, yp, repeticiones=repeticiones_bootstrap)
+        hipotesis.append({"hipótesis": "H2", "comparación": f"{nombre} − TDS", "diferencia de AUC": d[0],
+                          "IC inf.": d[1], "IC sup.": d[2], "significativa": not (d[1] <= 0 <= d[2])})
+        if hay_wavelet:
+            sin = entrenar(tabla, modelo, reduccion, columnas_sin_wav).best_estimator_
+            s_sin = puntaje(sin, p[columnas_sin_wav].to_numpy(float))
+            d = m7.diferencia_auc(s, s_sin, yp, repeticiones=repeticiones_bootstrap)
+            hipotesis.append({"hipótesis": "H3", "comparación": f"{nombre}: con − sin wavelet", "diferencia de AUC": d[0],
+                              "IC inf.": d[1], "IC sup.": d[2], "significativa": not (d[1] <= 0 <= d[2])})
+        importancias[nombre] = importancia(est, Xp, yp, columnas, repeticiones=repeticiones_importancia)
+        importancias_grupo[nombre] = importancia_por_grupo(est, Xp, yp, columnas, repeticiones=repeticiones_importancia)
+
+    cv = comparar_variantes(tabla, finales, repeticiones=repeticiones_cv)
+    return ResultadosFinales(metricas=pd.DataFrame(filas), hipotesis=pd.DataFrame(hipotesis), cv_repetida=cv,
+                             importancias=importancias, importancias_grupo=importancias_grupo,
+                             seleccion=pd.DataFrame(seleccion), puntajes=puntajes, real=yp)
+
+
+def resumen_cv(res):
+    """Media y desvío del AUC por clasificador en la validación cruzada repetida, y cuántas veces le gana al TDS."""
+    cv = res.cv_repetida
+    r = cv.agg(["mean", "std"]).T
+    r["le gana al TDS en"] = [f"{(cv[c] > cv['TDS']).sum()} de {len(cv)}" if c != "TDS" else "—" for c in r.index]
+    return r
+
+
+def figura_roc(res, ax=None):
+    """Curvas ROC de prueba del TDS y de los dos modelos, con su AUC en la leyenda."""
+    import matplotlib.pyplot as plt
+    from sklearn.metrics import roc_curve
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8 / 2.54, 8 / 2.54))
+    estilos = {"TDS": ("0.4", "--"), "SVM": ("#2a78d6", "-"), "Random Forest": ("#eb6834", "-")}
+    for nombre, s in res.puntajes.items():
+        fpr, tpr, _ = roc_curve(res.real, s)
+        color, linea = estilos.get(nombre, ("k", "-"))
+        ax.plot(fpr, tpr, linea, color=color, lw=1.6, label=f"{nombre} (AUC {m7.auc(s, res.real):.2f})".replace(".", ","))
+    ax.plot([0, 1], [0, 1], ":", color="0.7", lw=0.8)
+    ax.set_xlabel("1 − especificidad")
+    ax.set_ylabel("sensibilidad")
+    ax.set_aspect("equal")
+    ax.legend(loc="lower right")
+    return ax.figure
+
+
+def figura_importancia(res, cuantos=12):
+    """Los descriptores más importantes de cada modelo; los criterios de la regla ABCD, destacados."""
+    import matplotlib.pyplot as plt
+    fig, ejes = plt.subplots(1, len(res.importancias), figsize=(16 / 2.54, 7 / 2.54))
+    for ax, (nombre, imp) in zip(np.atleast_1d(ejes), res.importancias.items()):
+        top = imp.head(cuantos).iloc[::-1]
+        colores = ["#eb6834" if d in CRITERIOS_ABCD else "#2a78d6" for d in top["descriptor"]]
+        ax.barh(top["descriptor"], top["importancia"], xerr=top["desvio"], color=colores, error_kw={"lw": 0.6})
+        ax.set_title(nombre)
+        ax.set_xlabel("caída del AUC al permutar")
+        ax.tick_params(axis="y", labelsize=6.5)
+    fig.tight_layout()
+    return fig
+
+
+def figura_importancia_grupos(res):
+    """Importancia por grupo de cada modelo; el grupo de los criterios ABCD, destacado."""
+    import matplotlib.pyplot as plt
+    fig, ejes = plt.subplots(1, len(res.importancias_grupo), figsize=(16 / 2.54, 6 / 2.54), sharex=True)
+    for ax, (nombre, imp) in zip(np.atleast_1d(ejes), res.importancias_grupo.items()):
+        datos = imp.iloc[::-1]
+        colores = ["#eb6834" if g == "criterios ABCD" else "#2a78d6" for g in datos["grupo"]]
+        ax.barh([f"{g} ({n})" for g, n in zip(datos["grupo"], datos["columnas"])], datos["importancia"],
+                xerr=datos["desvio"], color=colores, error_kw={"lw": 0.6})
+        ax.set_title(nombre)
+        ax.set_xlabel("caída del AUC al permutar el grupo")
+        ax.tick_params(axis="y", labelsize=7)
+    fig.tight_layout()
+    return fig
