@@ -262,30 +262,75 @@ CARPETA_MASCARAS_PELOS = CARPETA_DATOS / "mascaras_pelos"   # <nombre>.png, sól
 CARPETA_DERM7PT = CARPETA_DATOS / "derm7pt"                 # máxima (A7): no se sube
 
 
-def leer_etiqueta_pelos(solo_revisadas=True):
-    """Etiqueta manual de pelos sobre la lesión.
+VALORES_SI = {"sí", "si", "s", "1", "true", "verdadero"}   # formas aceptadas de escribir "sí"
+VALORES_NO = {"no", "n", "0", "false", "falso"}
+
+
+def _a_bool(texto):
+    """'sí' -> True, 'no' -> False, vacío -> None. Cualquier otra cosa es un error de tipeo."""
+    t = str(texto).strip().lower()
+    if t == "":
+        return None
+    if t in VALORES_SI:
+        return True
+    if t in VALORES_NO:
+        return False
+    raise ValueError(f"valor no reconocido en etiqueta_pelos.csv: '{texto}' (usar sí o no)")
+
+
+def leer_etiqueta_pelos(solo_revisadas=True, provisoria=False):
+    """Etiqueta manual de pelos sobre la lesión (A1).
 
     Archivo datos/etiqueta_pelos.csv, con columnas:
-        nombre, conjunto, sugerencia_modelo (sí/no/vacío), tiene_pelos (sí/no), revisado_por
-    `tiene_pelos` es la etiqueta que cuenta: la pone una persona, aunque el modelo de visión
-    haya sugerido otra cosa.
+        nombre, conjunto, sugerencia_modelo (sí/no), tiene_pelos (sí/no), revisado_por
+    `tiene_pelos` es la etiqueta que cuenta: la pone una persona mirando la imagen, aunque el
+    modelo de visión haya sugerido otra cosa. El criterio está escrito en datos/LEEME.md.
 
-    PENDIENTE (A1):
-      - [ ] Completar tiene_pelos y revisado_por en las 200 filas (repartidas entre los tres).
-      - [ ] Criterio escrito de qué cuenta como "con pelos" (p. ej. al menos un pelo que cruce
-            la lesión o su borde), para que los tres etiqueten igual.
-      - [ ] Devolver un DataFrame con nombre, conjunto y tiene_pelos (bool); con
-            solo_revisadas=True, sólo las filas que ya tienen tiene_pelos completo.
+    Entra: solo_revisadas  True: sólo las filas que ya revisó una persona (tiene_pelos completo)
+           provisoria      True: en las filas sin revisar usa la sugerencia del modelo de visión.
+                           SÓLO para desarrollar mientras falta la revisión: los resultados del
+                           informe se calculan con provisoria=False.
+    Sale : DataFrame con nombre, conjunto, tiene_pelos (bool), sugerencia (bool o None),
+           revisado_por y fuente ("persona" o "modelo")
     """
-    raise NotImplementedError("A1: falta programar leer_etiqueta_pelos()")
+    if not ETIQUETA_PELOS.exists():
+        raise FaltanDatos("falta datos/etiqueta_pelos.csv")
+    tabla = pd.read_csv(ETIQUETA_PELOS, dtype=str, keep_default_na=False)
+    tabla["sugerencia"] = tabla["sugerencia_modelo"].map(_a_bool)
+    persona = tabla["tiene_pelos"].map(_a_bool)
+    tabla["fuente"] = np.where(persona.notna(), "persona", "modelo")
+    if provisoria:
+        tabla["tiene_pelos"] = persona.where(persona.notna(), tabla["sugerencia"])
+        tabla = tabla[tabla["tiene_pelos"].notna()]
+    else:
+        tabla["tiene_pelos"] = persona
+        if solo_revisadas:
+            tabla = tabla[tabla["fuente"] == "persona"]
+    tabla = tabla.assign(tiene_pelos=tabla["tiene_pelos"].astype(bool))
+    columnas = ["nombre", "conjunto", "tiene_pelos", "sugerencia", "revisado_por", "fuente"]
+    return tabla[columnas].reset_index(drop=True)
 
 
 def cargar_mascara_pelos(nombre):
     """Máscara de pelos dibujada a mano (bool, mismo tamaño que la imagen), o None si no hay.
 
-    PENDIENTE (A1): leer datos/mascaras_pelos/<nombre>.png (blanco = pelo).
+    Se lee datos/mascaras_pelos/<nombre>.png, donde blanco = pelo (la dibuja
+    m0_carga_de_datos/dibujar_pelos.py). Cualquier píxel no negro cuenta como pelo.
     """
-    raise NotImplementedError("A1: falta programar cargar_mascara_pelos()")
+    ruta = CARPETA_MASCARAS_PELOS / f"{nombre}.png"
+    if not ruta.exists():
+        return None
+    m = io.imread(ruta)
+    if m.ndim == 3:
+        m = m[..., :3].max(axis=-1)
+    return m > 0
+
+
+def nombres_con_mascara_pelos():
+    """Imágenes que tienen máscara de pelos dibujada a mano."""
+    if not CARPETA_MASCARAS_PELOS.exists():
+        return []
+    return sorted(p.stem for p in CARPETA_MASCARAS_PELOS.glob("IMD*.png"))
 
 
 def cargar_derm7pt():
