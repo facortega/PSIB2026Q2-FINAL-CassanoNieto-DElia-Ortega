@@ -1,0 +1,103 @@
+"""A1 · Herramienta para revisar a mano la etiqueta de pelos (columna tiene_pelos).
+
+Muestra cada imagen de PH2 con el contorno de la lesión (máscara de PH2, en celeste) y la
+sugerencia del modelo de visión en el título. La persona mira la imagen y decide con el
+teclado; cada respuesta se guarda al instante en datos/etiqueta_pelos.csv.
+
+Uso, desde la carpeta del repo:
+
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales O --desde IMD200
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales CN --todas   # también las ya revisadas
+
+Teclas:
+    s        tiene pelos
+    n        no tiene pelos
+    ←  o  b  volver a la imagen anterior
+    →        saltear sin responder
+    z        acercar / alejar (ver la imagen a tamaño completo)
+    q        salir (lo respondido ya quedó guardado)
+
+Criterio (el mismo para los tres, ver datos/LEEME.md): la imagen "tiene pelos" si al menos un
+pelo cruza la lesión o toca su borde. Los pelos que quedan sólo sobre la piel, lejos de la
+lesión, no cuentan.
+"""
+
+import argparse
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from modulos.m0_carga_de_datos import carga_de_datos as cd
+
+
+def guardar(tabla):
+    tabla.to_csv(cd.ETIQUETA_PELOS, index=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Revisión manual de la etiqueta de pelos (A1)")
+    parser.add_argument("--iniciales", required=True, help="CN, DE u O: quién revisa")
+    parser.add_argument("--desde", default=None, help="empezar en esta imagen (p. ej. IMD200)")
+    parser.add_argument("--todas", action="store_true", help="mostrar también las ya revisadas")
+    args = parser.parse_args()
+
+    tabla = pd.read_csv(cd.ETIQUETA_PELOS, dtype=str, keep_default_na=False)
+    pendientes = [i for i in range(len(tabla)) if args.todas or tabla.at[i, "tiene_pelos"] == ""]
+    if args.desde:
+        pendientes = [i for i in pendientes if tabla.at[i, "nombre"] >= args.desde]
+    if not pendientes:
+        print("No quedan imágenes por revisar.")
+        return
+    ph2 = cd.leer_tabla_ph2()
+
+    estado = {"pos": 0, "zoom": False}
+    fig, ax = plt.subplots(figsize=(11, 8))
+    fig.canvas.manager.set_window_title("A1 · etiqueta de pelos")
+
+    def dibujar():
+        i = pendientes[estado["pos"]]
+        nombre = tabla.at[i, "nombre"]
+        caso = cd.cargar_caso(nombre, ph2)
+        ax.clear()
+        ax.imshow(caso.imagen)
+        ax.contour(caso.mascara_ref.astype(float), [0.5], colors="cyan", linewidths=0.8)
+        ax.set_axis_off()
+        actual = tabla.at[i, "tiene_pelos"] or "sin revisar"
+        ax.set_title(f"{nombre}  ({estado['pos'] + 1} de {len(pendientes)})   "
+                     f"sugerencia del modelo: {tabla.at[i, 'sugerencia_modelo'] or '—'}   "
+                     f"etiqueta actual: {actual}\n"
+                     "s = tiene pelos · n = no tiene · ← volver · → saltear · q = salir", fontsize=10)
+        fig.canvas.draw_idle()
+
+    def avanzar(paso):
+        estado["pos"] = min(max(estado["pos"] + paso, 0), len(pendientes) - 1)
+        dibujar()
+
+    def tecla(evento):
+        i = pendientes[estado["pos"]]
+        if evento.key in ("s", "n"):
+            tabla.at[i, "tiene_pelos"] = "sí" if evento.key == "s" else "no"
+            tabla.at[i, "revisado_por"] = args.iniciales
+            guardar(tabla)
+            if estado["pos"] == len(pendientes) - 1:
+                print("Terminaste las imágenes de esta tanda.")
+                plt.close(fig)
+                return
+            avanzar(1)
+        elif evento.key in ("left", "b"):
+            avanzar(-1)
+        elif evento.key == "right":
+            avanzar(1)
+        elif evento.key == "q":
+            plt.close(fig)
+
+    fig.canvas.mpl_connect("key_press_event", tecla)
+    dibujar()
+    plt.show()
+    revisadas = (pd.read_csv(cd.ETIQUETA_PELOS, dtype=str, keep_default_na=False)["tiene_pelos"] != "").sum()
+    print(f"Guardado en {cd.ETIQUETA_PELOS}. Imágenes revisadas en total: {revisadas} de {len(tabla)}.")
+
+
+if __name__ == "__main__":
+    main()
