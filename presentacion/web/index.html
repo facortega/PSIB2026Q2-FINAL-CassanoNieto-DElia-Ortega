@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grupo 2 · Lesiones dermatoscópicas sospechosas</title>
+<style>
+  :root {
+    --fondo: #0d1015;
+    --panel: #161b22;
+    --borde: #262d38;
+    --texto: #e8ebf0;
+    --tenue: #9aa4b2;
+    --apagado: #5d6775;
+    --pelo: #f5c518;
+    --frio: #5cc8ff;
+    --rojo: #ff6b6b;
+    --verde: #4fd18b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Escenario fijo de 1600x900 que se escala a la ventana */
+  #escenario {
+    position: absolute; top: 50%; left: 50%;
+    width: 1600px; height: 900px;
+    transform-origin: center center;
+    background: var(--fondo);
+    overflow: hidden;
+  }
+  .diapo {
+    position: absolute; inset: 0;
+    padding: 96px 96px 84px;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  .diapo.activa { opacity: 1; pointer-events: auto; }
+
+  /* Indicador de sección, arriba */
+  #secciones {
+    position: absolute; top: 34px; left: 96px;
+    display: flex; gap: 8px; align-items: center;
+    font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
+    z-index: 2; transition: opacity .3s;
+  }
+  #secciones span { color: #4a5361; padding: 5px 0; }
+  #secciones span.activa { color: var(--pelo); font-weight: 600; }
+  #secciones i { width: 18px; height: 1px; background: #303846; display: inline-block; }
+
+  .rotulo {
+    font-size: 17px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--pelo); font-weight: 600; margin-bottom: 12px;
+  }
+  h1 { font-size: 52px; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
+  h2 { font-size: 44px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; max-width: 1380px; }
+  p, li { font-size: 25px; line-height: 1.45; color: var(--tenue); }
+  strong { color: var(--texto); font-weight: 600; }
+  .y { color: var(--pelo); }
+  .cuerpo { flex: 1; display: flex; gap: 52px; margin-top: 36px; min-height: 0; }
+  .col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .centro { justify-content: center; }
+  .col p + p { margin-top: 20px; }
+
+  figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
+  figure img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; display: block; min-height: 0; }
+  figcaption { font-size: 19px; color: var(--tenue); margin-top: 10px; line-height: 1.35; }
+
+  .provisorio {
+    position: absolute; top: 30px; right: 40px;
+    font-size: 14px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px dashed #e0a43a; color: #e0a43a;
+  }
+  .idea {
+    background: var(--panel); border: 1px solid var(--borde); border-left: 4px solid var(--pelo);
+    border-radius: 10px; padding: 18px 22px; font-size: 23px; color: var(--texto); line-height: 1.4;
+  }
+  .idea + .idea, p + .idea, .idea + p { margin-top: 18px; }
+
+  /* Portada */
+  .portada { justify-content: center; padding-left: 120px; }
+  .portada h1 { font-size: 84px; margin-bottom: 26px; }
+  .portada .sub { font-size: 30px; color: var(--tenue); max-width: 720px; }
+  .portada .linea { width: 120px; height: 6px; background: var(--pelo); border-radius: 3px; margin: 40px 0; }
+  .portada .autor { font-size: 24px; color: var(--texto); }
+  .portada .autor span { color: var(--tenue); }
+  .portada-fondo {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 46%;
+    background: url(img/pasos_5_pelos.jpg) center/cover;
+    mask-image: linear-gradient(to right, transparent, #000 45%);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 45%);
+    opacity: .9;
+  }
+
+  /* Cadena del algoritmo */
+  .cadena { display: flex; align-items: stretch; gap: 0; margin-top: 56px; }
+  .eslabon {
+    flex: 1; background: var(--panel); border: 1px solid var(--borde); border-radius: 14px;
+    padding: 24px 22px; display: flex; flex-direction: column; gap: 8px; min-height: 170px;
+  }
+  .eslabon .n { font-size: 15px; color: var(--apagado); letter-spacing: .1em; text-transform: uppercase; }
+  .eslabon b { font-size: 28px; }
+  .eslabon span { font-size: 19px; color: var(--tenue); line-height: 1.35; }
+  .eslabon.yo { border: 2px solid var(--pelo); background: #1d1a0e; }
+  .eslabon.yo .n { color: var(--pelo); }
+  .flecha { width: 46px; display: grid; place-items: center; color: #4a5361; font-size: 30px; flex: none; }
+
+  .abcd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 38px; }
+  .abcd div { border-top: 3px solid var(--borde); padding-top: 12px; font-size: 21px; color: var(--tenue); line-height: 1.35; }
+  .abcd b { display: block; font-size: 34px; color: var(--texto); }
+
+  /* PH2 */
+  .ph2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .ph2 figure img { aspect-ratio: 4/3; object-fit: cover; }
+  .datos { display: flex; gap: 22px; margin-top: 28px; }
+  .dato { flex: 1; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px; }
+  .dato b { display: block; font-size: 40px; line-height: 1.05; }
+  .dato span { font-size: 19px; color: var(--tenue); }
+
+  /* Tarjetas de los tres problemas */
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; flex: 1; margin-top: 40px; min-height: 0; }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; min-height: 0; }
+  .tarjeta img { width: 100%; flex: 1; min-height: 0; object-fit: contain; border-radius: 8px; background: #000; }
+  .tarjeta h3 { font-size: 28px; margin: 18px 4px 6px; }
+  .tarjeta p { font-size: 21px; margin: 0 4px 4px; line-height: 1.35; }
+
+  /* Botones para alternar vistas */
+  .botones { display: flex; gap: 10px; margin-top: 26px; }
+  .boton {
+    font: inherit; font-size: 20px; padding: 10px 20px; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--tenue); border: 1px solid var(--borde); transition: all .2s;
+  }
+  .boton:hover { color: var(--texto); border-color: #3a4352; }
+  .boton.activo { background: var(--pelo); color: #111; border-color: var(--pelo); font-weight: 600; }
+  .boton kbd { font-family: inherit; opacity: .6; margin-left: 6px; font-size: 16px; }
+  .tira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; min-height: 0; margin-top: 22px; }
+  .tira img { flex: 1; min-height: 0; object-fit: cover; }
+  .tira figcaption b { color: var(--pelo); font-weight: 600; }
+
+  /* Diagramas */
+  svg text { font-family: inherit; }
+  .diagrama { width: 100%; height: 100%; }
+  .leyenda { display: flex; gap: 26px; margin-top: 14px; font-size: 19px; color: var(--tenue); flex-wrap: wrap; }
+  .leyenda span::before { content: ""; display: inline-block; width: 22px; height: 4px; border-radius: 2px; margin-right: 8px; vertical-align: middle; background: var(--c); }
+
+  /* Números grandes */
+  .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .numero { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 24px 28px; }
+  .numero .valor { font-size: 70px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  .numero .etiqueta { font-size: 20px; color: var(--tenue); margin-top: 10px; line-height: 1.3; }
+  .numero.nuevo .valor { color: var(--pelo); }
+  .numero.viejo .valor { color: #6b7686; }
+
+  /* Pasos del detector */
+  .pasos-img { position: relative; flex: 1.35; min-height: 0; }
+  .pasos-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s; border-radius: 10px; }
+  .pasos-img img.visible { opacity: 1; }
+  .lista-pasos { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .lista-pasos li {
+    font-size: 20px; line-height: 1.35; padding: 11px 16px; border-radius: 10px; cursor: pointer;
+    border-left: 4px solid transparent; color: #5d6775; transition: all .25s;
+  }
+  .lista-pasos li b { display: block; font-size: 22px; color: inherit; margin-bottom: 2px; }
+  .lista-pasos li.hecho { color: var(--tenue); }
+  .lista-pasos li.actual { color: var(--texto); background: var(--panel); border-left-color: var(--pelo); }
+  .lista-pasos li.actual b { color: var(--pelo); }
+
+  /* Comparador con deslizador */
+  .comparador { position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; cursor: ew-resize; user-select: none; touch-action: none; }
+  .comparador img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .comparador .arriba { clip-path: inset(0 50% 0 0); }
+  .comparador .barra { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: var(--pelo); transform: translateX(-50%); }
+  .comparador .barra::after {
+    content: "⟷"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 46px; height: 46px; border-radius: 50%; background: var(--pelo); color: #111;
+    display: grid; place-items: center; font-size: 22px; font-weight: 700;
+  }
+  .comparador .tag { position: absolute; top: 14px; font-size: 17px; padding: 5px 12px; border-radius: 6px; background: rgba(0,0,0,.65); }
+  .comparador .tag.izq { left: 14px; } .comparador .tag.der { right: 14px; }
+
+  .metodos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .metodo { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; }
+  .metodo.elegido { border-color: var(--pelo); }
+  .metodo img { width: 100%; border-radius: 6px; display: block; aspect-ratio: 16/10; object-fit: cover; }
+  .metodo .nombre { display: flex; justify-content: space-between; font-size: 18px; margin-top: 8px; }
+  .metodo .de { color: var(--tenue); }
+  .metodo.elegido .de { color: var(--pelo); font-weight: 600; }
+
+  /* Hipótesis */
+  .hipotesis { font-size: 24px; color: var(--tenue); border-left: 4px solid var(--frio); padding: 6px 0 6px 22px; margin-top: 20px; max-width: 1300px; line-height: 1.4; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 30px; }
+  .caso { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 24px 30px; }
+  .caso h3 { font-size: 25px; margin-bottom: 14px; color: var(--tenue); font-weight: 600; }
+  .caso .fila { display: flex; justify-content: space-between; align-items: baseline; font-size: 23px; padding: 8px 0; border-bottom: 1px solid var(--borde); color: var(--tenue); }
+  .caso .fila b { font-size: 30px; color: var(--texto); font-variant-numeric: tabular-nums; }
+  .caso .veredicto { margin-top: 16px; font-size: 24px; font-weight: 600; }
+  .bien { color: var(--verde); } .mal { color: var(--rojo); }
+  .nota-chica { font-size: 19px; color: var(--apagado); margin-top: 22px; }
+
+  .conclusiones { list-style: none; margin-top: 44px; display: flex; flex-direction: column; gap: 26px; max-width: 1300px; }
+  .conclusiones li { font-size: 30px; padding-left: 46px; position: relative; color: var(--texto); }
+  .conclusiones li::before { content: ""; position: absolute; left: 0; top: 16px; width: 22px; height: 6px; border-radius: 3px; background: var(--pelo); }
+  .conclusiones li span { display: block; font-size: 22px; color: var(--tenue); margin-top: 6px; }
+
+  /* Interfaz */
+  #progreso { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--pelo); transition: width .35s; }
+  #numero { position: absolute; right: 40px; bottom: 26px; font-size: 16px; color: var(--apagado); font-variant-numeric: tabular-nums; }
+  #pie { position: absolute; left: 96px; bottom: 26px; font-size: 16px; color: var(--apagado); }
+  #notas {
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto;
+    background: rgba(13,16,21,.97); border-top: 2px solid var(--pelo);
+    padding: 18px 28px; font-size: 18px; line-height: 1.5; color: var(--texto);
+    transform: translateY(100%); transition: transform .25s; z-index: 10;
+  }
+  #notas.abiertas { transform: none; }
+  #notas .titulo { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--pelo); margin-bottom: 6px; }
+  #ayuda {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(22,27,34,.95); border: 1px solid var(--borde); border-radius: 10px;
+    padding: 10px 18px; font-size: 14px; color: var(--tenue); z-index: 11;
+    transition: opacity .6s; pointer-events: none;
+  }
+  .notas { display: none; }
+  .sin-anim .diapo, .sin-anim .pasos-img img { transition: none !important; }
+  .sin-anim #ayuda { display: none; }
+
+
+  /* Color de cada parte */
+  .diapo { --acento: var(--pelo); }
+  .diapo[data-seccion="intro"], .diapo[data-seccion="cierre"], .diapo[data-seccion=""] { --acento: #c9a7ff; }
+  .diapo[data-seccion="b"] { --acento: var(--frio); }
+  .diapo[data-seccion="c"] { --acento: var(--verde); }
+  .rotulo { color: var(--acento); }
+  .idea { border-left-color: var(--acento); }
+  .conclusiones li::before { background: var(--acento); }
+  .portada .linea { background: var(--acento); }
+
+  /* Figuras del informe (fondo blanco) */
+  .lamina { background: #fff; border-radius: 10px; padding: 10px; display: flex; min-height: 0; position: relative; }
+  .lamina img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+  .origen { position: absolute; top: 8px; right: 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; background: #1d232c; color: #c7ced8; padding: 4px 9px; border-radius: 5px; }
+
+  /* Lo que falta completar */
+  .pendiente {
+    border: 1.5px dashed #e0a43a; background: rgba(224,164,58,.06); border-radius: 10px;
+    padding: 14px 20px; font-size: 20px; color: var(--tenue); line-height: 1.4;
+  }
+  .pendiente b { display: block; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: #e0a43a; margin-bottom: 4px; }
+  .pendiente + .pendiente, .idea + .pendiente, p + .pendiente, .pendiente + p { margin-top: 16px; }
+
+  /* Tarjetas de texto */
+  .tarjetas { display: grid; gap: 22px; }
+  .tarjetas.c2 { grid-template-columns: 1fr 1fr; } .tarjetas.c3 { grid-template-columns: repeat(3, 1fr); }
+  .tt { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 22px; }
+  .tt h3 { font-size: 24px; margin-bottom: 6px; color: var(--texto); }
+  .tt h3 small { font-size: 15px; color: var(--acento); letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; font-weight: 600; }
+  .tt p { font-size: 20px; line-height: 1.38; }
+  .tt.nuevo { border-color: var(--acento); }
+
+  /* Fórmula del TDS */
+  .formula { font-size: 46px; font-weight: 600; letter-spacing: .01em; margin-top: 34px; font-family: "Cambria Math", Cambria, Georgia, serif; }
+  .formula span { color: var(--tenue); font-weight: 400; }
+
+  /* Tabla de hipótesis y de resultados */
+  table.t { border-collapse: collapse; width: 100%; font-size: 22px; }
+  table.t th { text-align: left; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--apagado); font-weight: 600; padding: 8px 14px; border-bottom: 1px solid var(--borde); }
+  table.t td { padding: 14px; border-bottom: 1px solid var(--borde); color: var(--tenue); vertical-align: top; line-height: 1.35; }
+  table.t td b { color: var(--texto); }
+  table.t td.num { font-variant-numeric: tabular-nums; color: #4a5361; text-align: center; }
+  .chip { display: inline-block; white-space: nowrap; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 3px 9px; border-radius: 5px; color: #111; }
+  .chip.a { background: var(--pelo); } .chip.b { background: var(--frio); } .chip.c { background: var(--verde); }
+  table.t td.estado-pend, .estado-pend { color: #e0a43a; } table.t td.estado-parcial { color: var(--texto); }
+
+  /* Separador de cada frente */
+  .separador { justify-content: center; }
+  .separador .grande { font-size: 120px; font-weight: 800; color: var(--acento); line-height: 1; letter-spacing: -.02em; }
+  .separador h1 { margin-top: 18px; font-size: 64px; }
+  .separador p { font-size: 28px; margin-top: 22px; max-width: 1100px; }
+
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    html, body { overflow: visible; height: auto; background: var(--fondo); }
+    #escenario { position: static; transform: none !important; height: auto; overflow: visible; }
+    .diapo { position: relative; opacity: 1; width: 1600px; height: 900px; page-break-after: always; break-after: page; }
+    #progreso, #numero, #notas, #ayuda, #secciones, #pie, .botones { display: none !important; }
+    .pasos-img img { opacity: 0 !important; } .pasos-img img:last-child { opacity: 1 !important; }
+    .lista-pasos li { color: var(--tenue) !important; }
+  }
+</style>
+</head>
+<body>
+<div id="escenario">
+
+  <div id="secciones">
+    <span data-s="intro">Introducción</span><i></i>
+    <span data-s="a">Frente A</span><i></i>
+    <span data-s="b">Frente B</span><i></i>
+    <span data-s="c">Frente C</span><i></i>
+    <span data-s="cierre">Cierre</span>
+  </div>
+
+  <!-- Portada del grupo -->
+  <section class="diapo portada" data-seccion="">
+    <div class="portada-fondo" style="background-image:url(img/ph2_2.jpg)"></div>
+    <div class="rotulo">PSIB 16.63 · Examen final · Grupo 2</div>
+    <h1 style="font-size:66px; max-width:980px">Clasificación de lesiones dermatoscópicas sospechosas con aprendizaje automático</h1>
+    <div class="linea"></div>
+    <p class="autor">Facundo Tomás Cassano Nieto <span>·</span> Lucas D'Elía <span>·</span> Facundo Ortega</p>
+    <div class="notas">Presentamos los tres. Primero el problema y la pregunta, después cada frente cuenta su parte del algoritmo en el orden en que se ejecuta: A prepara la imagen, B encuentra la lesión y mide los criterios, C mide la textura y clasifica. Al final, las hipótesis una por una. Tiempo total: 20 minutos (introducción 2, A 6, B 5, C 5, cierre 2).</div>
+  </section>
+
+  <!-- Intro 1 · El problema -->
+  <section class="diapo" data-seccion="intro">
+    <div class="rotulo">El problema</div>
+    <h2>El dermatólogo decide si una lesión es sospechosa con la regla ABCD</h2>
+    <div class="abcd" style="margin-top:44px">
+      <div><b>A</b>Asimetría: en cuántos ejes es asimétrica (0 a 2)</div>
+      <div><b>B</b>Borde: en cuántos de 8 sectores el pigmento corta de golpe (0 a 8)</div>
+      <div><b>C</b>Colores: cuántos de 6 colores aparecen (1 a 6)</div>
+      <div><b>D</b>Estructuras: red, puntos, glóbulos, estrías… (1 a 5)</div>
+    </div>
+    <p class="formula">TDS = 1,3·A + 0,1·B + 0,5·C + 0,5·D <span>&nbsp;→&nbsp; sospechosa si &gt; 4,75</span></p>
+    <div class="idea" style="margin-top:40px; max-width:1250px">El TDS es una <strong>suma con pesos fijos</strong>, pensada para que la haga una persona. No puede usar otra información de la imagen ni cómo se relacionan los criterios entre sí.</div>
+    <div class="notas">La dermatoscopia es una foto de la piel con lupa y luz. Para decidir si un lunar hay que controlarlo, el dermatólogo puntúa cuatro criterios y los suma con pesos fijos: el puntaje dermatoscópico total. Nuestra pregunta nace de esa limitación: los pesos son fijos y la información, poca.</div>
+  </section>
+
+  <!-- Intro 2 · Pregunta y punto de partida -->
+  <section class="diapo" data-seccion="intro">
+    <div class="rotulo">La pregunta</div>
+    <h2>¿Un clasificador que aprende a combinar descriptores interpretables separa mejor que el TDS? ¿En cuáles se apoya?</h2>
+    <div class="cuerpo">
+      <div class="col centro" style="flex:1">
+        <p style="margin-bottom:18px"><strong>Punto de partida:</strong> el algoritmo de la cursada calculaba el TDS sobre las 60 imágenes de prueba.</p>
+        <div class="numeros">
+          <div class="numero"><div class="valor">0,77</div><div class="etiqueta">AUC del TDS</div></div>
+          <div class="numero"><div class="valor">0,916</div><div class="etiqueta">Dice medio de la segmentación</div></div>
+          <div class="numero"><div class="valor">0,69</div><div class="etiqueta">sensibilidad</div></div>
+          <div class="numero"><div class="valor">0,88</div><div class="etiqueta">especificidad</div></div>
+        </div>
+      </div>
+      <div class="col centro" style="flex:1.05">
+        <p style="margin-bottom:14px"><strong>Tres límites que encontramos</strong>, uno por frente:</p>
+        <div class="tarjetas">
+          <div class="tt"><h3>Pelos <small style="color:var(--pelo)">Frente A</small></h3><p>Quitarlos no mejoraba la segmentación: el detector confundía la red de pigmento con pelos.</p></div>
+          <div class="tt"><h3>Asimetría <small style="color:var(--frio)">Frente B</small></h3><p>Medida sólo sobre la forma, coincidía poco con el dermatólogo (κ = 0,38).</p></div>
+          <div class="tt"><h3>Clasificación <small style="color:var(--verde)">Frente C</small></h3><p>Sumarle descriptores al TDS no mejoraba la separación de forma significativa.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="notas">Sospechosa quiere decir nevo atípico o melanoma, frente a nevo común. El trabajo de la cursada nos dejó una línea de base y tres problemas concretos; cada frente del final ataca uno.</div>
+  </section>
+
+  <!-- Intro 3 · El algoritmo y los frentes -->
+  <section class="diapo" data-seccion="intro">
+    <div class="rotulo">El algoritmo</div>
+    <h2>Cuatro etapas, en este orden; cada frente se ocupa de una parte</h2>
+    <div class="cadena">
+      <div class="eslabon"><span class="n">Entrada</span><b>Imagen</b><span>Foto del lunar con dermatoscopio</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon" style="border-color:var(--pelo)"><span class="n" style="color:var(--pelo)">Frente A</span><b>Mejorar</b><span>Viñeta, pelos, reflejos, relleno</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon" style="border-color:var(--frio)"><span class="n" style="color:var(--frio)">Frente B</span><b>Segmentar y medir A, B, C</b><span>Borde de la lesión, asimetría, borde, colores</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon" style="border-color:var(--verde)"><span class="n" style="color:var(--verde)">Frente C</span><b>Textura y clasificar</b><span>D, GLCM, wavelet, zonas; SVM y Random Forest</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon"><span class="n">Salida</span><b>¿Sospechosa?</b><span>Comparada contra el TDS</span></div>
+    </div>
+    <div class="idea" style="margin-top:44px; max-width:1300px">Cada etapa trabaja sobre lo que deja la anterior: si la imagen llega sucia, el borde sale mal, y todo lo que se mide adentro de ese borde también.</div>
+    <div class="notas">Esta cadena es también el orden de la presentación. Al modelo entran sólo descriptores que salen de la imagen, nunca las anotaciones del dermatólogo, que en una lesión nueva no existen.</div>
+  </section>
+
+  <!-- Intro 4 · Hipótesis -->
+  <section class="diapo" data-seccion="intro">
+    <div class="rotulo">Qué queremos probar</div>
+    <h2>Cuatro hipótesis, cada una con su prueba</h2>
+    <table class="t" style="margin-top:36px">
+      <tr><th style="width:120px"></th><th>Hipótesis</th><th style="width:300px">Cómo se prueba</th></tr>
+      <tr><td><span class="chip a">H1 · A</span></td><td><b>Quitar los pelos con top-hat y filtro de crestas</b> mejora la segmentación respecto del cierre de la cursada, sin empeorarla en imágenes sin pelos.</td><td>Dice, prueba de Wilcoxon</td></tr>
+      <tr><td><span class="chip c">H2 · C</span></td><td><b>Los modelos entrenados</b> separan sospechosas de nevos comunes con un AUC mayor que el del TDS.</td><td>Diferencia de AUC con IC 95 % por bootstrap</td></tr>
+      <tr><td><span class="chip c">H3 · C</span></td><td><b>Agregar descriptores wavelet</b> mejora esa separación respecto de usar sólo la GLCM.</td><td>Diferencia de AUC con IC 95 % por bootstrap</td></tr>
+      <tr><td><span class="chip b">H4 · B</span></td><td><b>Medir la asimetría del pigmento</b> además de la de la forma aumenta el acuerdo de A con el dermatólogo.</td><td>κ de Cohen con y sin pigmento</td></tr>
+    </table>
+    <div class="notas">Cada frente presenta su hipótesis con el resultado. Al final las juntamos en una tabla.</div>
+  </section>
+
+  <!-- ============ FRENTE A ============ -->
+  <section class="diapo separador" data-seccion="a">
+    <div class="grande">A</div>
+    <h1>Base de datos y mejoramiento de la imagen</h1>
+    <p>Dejar la imagen lista para encontrar el borde de la lesión: sacar lo que no es lesión sin borrar lo que sí es.</p>
+    <div class="notas">Lucas. Unos 6 minutos. Cuento con qué datos trabajamos, qué ensucia la imagen, la teoría del detector de pelos, cómo se eligieron los parámetros y la hipótesis 1.</div>
+  </section>
+
+  <!-- A · Base de datos -->
+  <section class="diapo" data-seccion="a">
+    <div class="rotulo">Los datos</div>
+    <h2>PH2: 200 imágenes con el borde dibujado por un dermatólogo</h2>
+    <div class="cuerpo" style="flex-direction:column; gap:0">
+      <div class="ph2">
+        <figure><img src="img/ph2_0.jpg" alt="Nevo común"><figcaption><strong>Nevo común</strong> · 80 imágenes</figcaption></figure>
+        <figure><img src="img/ph2_1.jpg" alt="Nevo atípico"><figcaption><strong>Nevo atípico</strong> · 80 imágenes · <span class="y">sospechosa</span></figcaption></figure>
+        <figure><img src="img/ph2_2.jpg" alt="Melanoma"><figcaption><strong>Melanoma</strong> · 40 imágenes · <span class="y">sospechosa</span></figcaption></figure>
+      </div>
+      <div class="datos">
+        <div class="dato"><b>140 / 60</b><span>entrenamiento / prueba, separadas al azar y por diagnóstico</span></div>
+        <div class="dato"><b>Entrenamiento</b><span>para elegir todo: umbrales, métodos y parámetros</span></div>
+        <div class="dato"><b>Prueba</b><span>se usa una sola vez, al final, para el resultado</span></div>
+      </div>
+    </div>
+    <div class="notas">PH2 es una base portuguesa. Cada imagen trae el diagnóstico, los criterios ABCD que puso el dermatólogo y la máscara de la lesión dibujada a mano, que usamos como referencia (en celeste, el contorno). Regla de todo el trabajo: se elige con las 140 de entrenamiento y las 60 de prueba se miran una sola vez, para que el resultado no esté hecho a medida.</div>
+  </section>
+
+  <!-- A · Por qué mejorar -->
+  <section class="diapo" data-seccion="a">
+    <div class="rotulo">El problema</div>
+    <h2>La imagen trae tres cosas que no son la lesión</h2>
+    <div class="tres">
+      <div class="tarjeta">
+        <img src="img/problema_vineta.jpg" alt="Viñeta del dermatoscopio">
+        <h3>Viñeta</h3>
+        <p>Esquinas oscuras de la lente circular (en rojo). Son oscuras como la lesión.</p>
+      </div>
+      <div class="tarjeta">
+        <img src="img/problema_pelos.jpg" alt="Pelos sobre la lesión">
+        <h3>Pelos</h3>
+        <p>Líneas oscuras que cruzan la lesión y cortan su borde.</p>
+      </div>
+      <div class="tarjeta">
+        <img src="img/problema_reflejos.jpg" alt="Reflejos y burbujas">
+        <h3>Reflejos y burbujas</h3>
+        <p>Puntos blancos de la luz y del gel (en verde). Se confunden con color blanco.</p>
+      </div>
+    </div>
+    <div class="notas">Las tres engañan a la segmentación o a las medidas. La viñeta se excluye con una máscara de anillos concéntricos. El foco está en los pelos, que es lo que más problemas daba en la cursada, y en los reflejos.</div>
+  </section>
+
+  <!-- A · Punto de partida -->
+  <section class="diapo" data-seccion="a" data-vistas="red">
+    <div class="rotulo">De dónde partimos</div>
+    <h2>El método de la cursada confundía la red de pigmento con pelos</h2>
+    <div class="botones">
+      <button class="boton activo" data-vista="original">Imagen<kbd>1</kbd></button>
+      <button class="boton" data-vista="cursada">Método de la cursada<kbd>2</kbd></button>
+      <button class="boton" data-vista="nuevo">Método nuevo<kbd>3</kbd></button>
+    </div>
+    <div class="tira">
+      <figure><img data-base="red_0" src="img/red_0_original.jpg" alt="IMD331"><figcaption>IMD331 · sin pelos sobre la lesión · <b data-dato="77,6 % · 0,0 %">contorno de la lesión en celeste</b></figcaption></figure>
+      <figure><img data-base="red_1" src="img/red_1_original.jpg" alt="IMD423"><figcaption>IMD423 · sin pelos sobre la lesión · <b data-dato="55,7 % · 0,5 %">contorno de la lesión en celeste</b></figcaption></figure>
+      <figure><img data-base="red_2" src="img/red_2_original.jpg" alt="IMD085"><figcaption>IMD085 · sin pelos sobre la lesión · <b data-dato="55,2 % · 0,0 %">contorno de la lesión en celeste</b></figcaption></figure>
+    </div>
+    <div class="notas">Son tres imágenes sin pelos sobre la lesión (IMD085 tiene pelos en la piel, afuera). Tecla 2: el método de la cursada (un cierre morfológico) marca en amarillo más de la mitad de la lesión como pelo, porque la red de pigmento también es oscura y fina; después la rellena y borra una estructura que importa para el diagnóstico. Tecla 3: el método nuevo casi no marca nada. Ahora, la teoría que hay detrás.</div>
+  </section>
+
+  <!-- A · Teoría: top-hat, con un perfil real -->
+  <section class="diapo" data-seccion="a">
+    <div class="rotulo">Teoría 1 · Morfología</div>
+    <h2>El top-hat negro se queda con lo oscuro y angosto</h2>
+    <div class="cuerpo" style="gap:44px">
+      <figure class="col" style="flex:1.55"><img src="img/teoria_perfil.png" alt="Brillo a lo largo de una columna de IMD372, su cierre y el top-hat"></figure>
+      <div class="col" style="flex:1">
+        <figure style="height:250px; flex:none"><img src="img/teoria_perfil_linea.jpg" alt="Columna recorrida en IMD372"><figcaption>El brillo se mide sobre la línea celeste (IMD372)</figcaption></figure>
+        <p style="margin-top:26px; font-size:22px"><strong>Cierre</strong> (línea punteada): un disco que pasa por arriba del brillo. Rellena los valles <strong>más angostos que el disco</strong>.</p>
+        <div class="idea" style="font-size:21px">Top-hat = cierre − imagen. Los pelos (valles angostos) dan picos; la lesión (valle ancho) casi no aparece.</div>
+      </div>
+    </div>
+    <div class="notas">Pienso la imagen como un relieve: lo oscuro son valles. Arriba, el brillo real a lo largo de la línea celeste. La zona gris es la lesión: es un valle ancho. Los pozos angostos son pelos, tres sobre la lesión y uno en la piel, cerca de la fila 490. El cierre pasa un disco de 12 píxeles por arriba: los pozos angostos los tapa, el valle ancho no. Abajo, cierre menos imagen: quedan picos donde hay pelos y casi nada en el resto de la lesión.</div>
+  </section>
+
+  <!-- A · Teoría: Frangi -->
+  <section class="diapo" data-seccion="a">
+    <div class="rotulo">Teoría 2 · Filtro de crestas</div>
+    <h2>La matriz hessiana distingue una línea de una mancha</h2>
+    <div class="ph2" style="margin-top:30px; gap:26px">
+      <figure><img src="img/teoria_rec_original.jpg" alt="Recorte original" style="aspect-ratio:auto"><figcaption><strong>Imagen</strong> · pelos sobre la red de pigmento</figcaption></figure>
+      <figure><img src="img/teoria_rec_tophat.jpg" alt="Top-hat" style="aspect-ratio:auto"><figcaption><strong>Top-hat</strong> · todo lo oscuro y angosto, también la red</figcaption></figure>
+      <figure><img src="img/teoria_rec_frangi.jpg" alt="Frangi" style="aspect-ratio:auto"><figcaption><strong>Frangi</strong> · sólo lo que tiene forma de línea</figcaption></figure>
+    </div>
+    <div class="idea" style="margin-top:26px">La hessiana (segundas derivadas) dice cuánto se curva el brillo en cada dirección. En una línea se curva mucho <strong>de través</strong> y casi nada <strong>a lo largo</strong>: Frangi responde sólo ahí, en escalas de 1 a 3 px.</div>
+    <div class="notas">El top-hat no distingue forma: deja pasar la red. La hessiana sí. En una mancha el brillo se curva igual en todas las direcciones; en una línea, un autovalor es grande y el otro casi cero. El filtro de Frangi, que se usa para vasos en angiografías, responde alto sólo en ese caso. Se ve que la red se apaga bastante, pero no del todo: sus bordes también son líneas cortas. Eso lo resuelve el último paso.</div>
+  </section>
+
+  <!-- A · Método paso a paso -->
+  <section class="diapo" data-seccion="a" data-pasos="6">
+    <div class="rotulo">El método, paso a paso</div>
+    <h2>Del top-hat a los pelos, sobre una imagen real</h2>
+    <div class="cuerpo">
+      <div class="pasos-img">
+        <img class="visible" src="img/pasos_0_original.jpg" alt="Original">
+        <img src="img/pasos_1_tophat.jpg" alt="Top-hat negro">
+        <img src="img/pasos_2_frangi.jpg" alt="Filtro de Frangi">
+        <img src="img/pasos_3_candidatos.jpg" alt="Candidatos">
+        <img src="img/pasos_4_tramos.jpg" alt="Tramos del esqueleto">
+        <img src="img/pasos_5_pelos.jpg" alt="Pelos detectados">
+      </div>
+      <div class="col centro" style="flex:1">
+        <ol class="lista-pasos">
+          <li class="actual"><b>0 · La imagen (IMD372)</b>Pelos gruesos que cruzan una lesión con red de pigmento.</li>
+          <li><b>1 · Top-hat negro</b>Lo oscuro y angosto: pelos y también la red.</li>
+          <li><b>2 · Frangi</b>Lo que tiene forma de línea.</li>
+          <li><b>3 · Umbral con histéresis</b>Dos umbrales: un píxel débil entra sólo si toca uno fuerte. Así el pelo sigue entero aunque se aclare sobre la lesión. Todavía entra la red.</li>
+          <li><b>4 · Esqueleto cortado en los cruces</b>La red es una malla: se deshace en tramos cortos (gris). Un pelo es una línea larga: tramos largos (amarillo), de 20 px o más.</li>
+          <li><b>5 · Pelos</b>Se recupera el ancho de cada tramo largo y se descartan los pedazos chicos.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="notas">Con las flechas avanzo paso a paso. Pasos 1 y 2 son las dos ideas que acabo de mostrar. El 3 es un umbral con histéresis, la misma idea del detector de Canny: con un umbral alto el pelo se corta, con uno bajo entra ruido; combinando los dos queda entero. El 4 es el que resuelve la falla de la cursada: pelos y red son oscuros, finos y alargados, pero la red es una malla con un cruce cada pocos píxeles. Si corto el esqueleto en los cruces, la red queda en pedacitos y los pelos quedan largos.</div>
+  </section>
+
+  <!-- A · Elegir parámetros -->
+  <section class="diapo" data-seccion="a">
+    <span class="provisorio">Entrenamiento · etiqueta provisoria</span>
+    <div class="rotulo">Elegir los parámetros</div>
+    <h2>Los umbrales se eligieron comparando contra una etiqueta hecha a mano</h2>
+    <div class="cuerpo">
+      <div class="col centro" style="flex:1.1">
+        <p><strong>Etiqueta manual:</strong> miramos las 200 imágenes y marcamos cuáles tienen pelos sobre la lesión o tocando su borde.</p>
+        <p><strong>Grilla:</strong> 180 combinaciones de los umbrales en las 140 de entrenamiento.</p>
+        <div class="idea">Se eligió la de mayor <span class="y">índice de Youden</span> = sensibilidad + especificidad − 1. Vale 1 si acierta todo y 0 si es como tirar una moneda.</div>
+      </div>
+      <div class="col centro" style="flex:1">
+        <div class="numeros">
+          <div class="numero nuevo"><div class="valor">0,69</div><div class="etiqueta">Youden, método nuevo<br>sens. 0,81 · esp. 0,88</div></div>
+          <div class="numero viejo"><div class="valor">0,15</div><div class="etiqueta">Youden, cursada<br>sens. 0,85 · esp. 0,30</div></div>
+        </div>
+        <p class="nota-chica">En imágenes sin pelos, la cursada marcaba como pelo el 10 % de la lesión; el método nuevo, el 0,06 %.</p>
+      </div>
+    </div>
+    <div class="notas">Para saber si un detector funciona hay que compararlo contra algo. PH2 no dice qué imágenes tienen pelos, así que lo etiquetamos a mano entre los tres. El método de la cursada detectaba los pelos, pero también veía pelos en 7 de cada 10 imágenes que no tenían. Estos números se rehacen con la etiqueta revisada.</div>
+  </section>
+
+  <!-- A · Relleno -->
+  <section class="diapo" data-seccion="a">
+    <span class="provisorio">Entrenamiento</span>
+    <div class="rotulo">Relleno (inpainting)</div>
+    <h2>Una vez detectado el pelo, hay que inventar qué había debajo</h2>
+    <div class="cuerpo">
+      <div class="comparador col" style="flex:1.3" data-comparador>
+        <img src="img/relleno_despues.jpg" alt="Después">
+        <img class="arriba" src="img/pasos_0_original.jpg" alt="Antes">
+        <div class="barra"></div>
+        <span class="tag izq">Original</span><span class="tag der">Rellenada</span>
+      </div>
+      <div class="col centro" style="flex:1">
+        <p style="font-size:21px">Los cuatro métodos completan el hueco <strong>desde su borde hacia adentro</strong>. Para medir el error, pegamos huecos con forma de pelo en imágenes sin pelos y comparamos con el original.</p>
+        <div class="metodos" style="margin-top:14px">
+          <div class="metodo elegido"><img src="img/relleno_navier_stokes.jpg" alt=""><div class="nombre"><span>Navier-Stokes</span><span class="de">ΔE 2,88</span></div></div>
+          <div class="metodo"><img src="img/relleno_telea.jpg" alt=""><div class="nombre"><span>Telea</span><span class="de">ΔE 2,99</span></div></div>
+          <div class="metodo"><img src="img/relleno_biharmonico.jpg" alt=""><div class="nombre"><span>Biharmónico</span><span class="de">ΔE 2,98</span></div></div>
+          <div class="metodo"><img src="img/relleno_bicubico.jpg" alt=""><div class="nombre"><span>Bicúbico</span><span class="de">ΔE 4,35</span></div></div>
+        </div>
+        <p class="nota-chica" style="margin-top:12px">ΔE: diferencia de color como la ve el ojo (menos de 2,3 casi no se nota).</p>
+      </div>
+    </div>
+    <div class="notas">Arrastro la barra para comparar. En una imagen con pelos no sé qué hay debajo, así que no puedo medir el error. El truco: tomo una imagen sin pelos, le pego la forma de los pelos de otra imagen, relleno y comparo con el original, que es la verdad. Navier-Stokes, que propaga hacia adentro las líneas de igual brillo, tiene el menor error. Los cuatro dan la misma segmentación.</div>
+  </section>
+
+  <!-- A · Reflejos y suavizado -->
+  <section class="diapo" data-seccion="a">
+    <span class="provisorio">Entrenamiento</span>
+    <div class="rotulo">Reflejos y suavizado</div>
+    <h2>Los reflejos se detectan con la misma idea, al revés</h2>
+    <div class="cuerpo">
+      <div class="comparador col" style="flex:1.2" data-comparador>
+        <img src="img/problema_reflejos.jpg" alt="Reflejos detectados">
+        <img class="arriba" src="img/reflejos_original.jpg" alt="Original">
+        <div class="barra"></div>
+        <span class="tag izq">Original</span><span class="tag der">Reflejos detectados</span>
+      </div>
+      <div class="col centro" style="flex:1">
+        <p><strong>Reflejos:</strong> top-hat <em>blanco</em> (lo claro y chico), con brillo alto y poco color. Umbrales estrictos para no borrar estructuras blancas de la lesión.</p>
+        <p><strong>Suavizado:</strong> probamos tres filtros que preservan bordes: bilateral, non-local means y variación total.</p>
+        <div class="idea">Ninguno cambia la segmentación: la diferencia de Dice no supera 0,005 en ninguna imagen. No se usa.</div>
+      </div>
+    </div>
+    <div class="notas">El top-hat blanco es el espejo del negro: resalta lo claro y chico. Los reflejos se rellenan igual, para que no cuenten como color blanco cuando el frente B mide los colores. El suavizado no se usa: la segmentación ya suaviza la imagen por su cuenta.</div>
+  </section>
+
+  <!-- A · Hipótesis 1 -->
+  <section class="diapo" data-seccion="a">
+    <span class="provisorio">Ensayo con entrenamiento</span>
+    <div class="rotulo">Resultado · Hipótesis 1</div>
+    <h2>¿Se segmenta mejor la lesión quitando los pelos con el método nuevo?</h2>
+    <p class="hipotesis">Hipótesis: con pelos, mejora la segmentación respecto del método de la cursada; sin pelos, no la empeora.</p>
+    <div class="dos">
+      <div class="caso">
+        <h3>Imágenes con pelos · 47</h3>
+        <div class="fila">Dice, método de la cursada <b>0,910</b></div>
+        <div class="fila">Dice, método nuevo <b>0,912</b></div>
+        <div class="fila">Wilcoxon <b>p = 0,47</b></div>
+        <p class="veredicto mal">No mejora</p>
+      </div>
+      <div class="caso">
+        <h3>Imágenes sin pelos · 93</h3>
+        <div class="fila">Dice, sin quitar nada <b>0,918</b></div>
+        <div class="fila">Dice, método de la cursada <b>0,908</b></div>
+        <div class="fila">Dice, método nuevo <b>0,918</b></div>
+        <p class="veredicto bien">Deja de empeorar (p = 0,023)</p>
+      </div>
+    </div>
+    <p class="nota-chica">Dice: cuánto se superponen la segmentación y el borde del dermatólogo (1 = igual). Wilcoxon: compara la misma imagen con los dos métodos.</p>
+    <div class="notas">Comparo imagen por imagen, por eso uso Wilcoxon de rangos con signo, que además no supone normalidad. Con pelos no hay mejora; sin pelos, el método de la cursada bajaba el Dice porque borraba red, y el nuevo no. El resultado del informe es el de prueba, que se corre una sola vez.</div>
+  </section>
+
+  <!-- A · Píxel a píxel -->
+  <section class="diapo" data-seccion="a">
+    <span class="provisorio">10 de 30 máscaras</span>
+    <div class="rotulo">Resultado · Píxel a píxel</div>
+    <h2>Se escapan pelos sobre la lesión, pero detectarlos no cambia la segmentación</h2>
+    <div class="cuerpo">
+      <figure class="col" style="flex:1.3; padding-bottom: 6px"><img src="img/rectas_imd372.jpg" alt="Pelos detectados en IMD372 con y sin aperturas lineales"><figcaption><span class="y">amarillo</span>: método nuevo · <span style="color:var(--frio)">celeste</span>: lo que agrega buscar rectas largas</figcaption></figure>
+      <div class="col centro" style="flex:1">
+        <p>Contra pelos <strong>pintados a mano</strong>, el método detecta el 15 % del pelo sobre la lesión y el 29 % sobre la piel. Se le escapan sobre todo los pelos finos y claros.</p>
+        <p>Probamos sumar una <strong>apertura con segmentos de recta</strong>, que recupera pelos pegados a la red.</p>
+        <div class="idea">Detecta más pelo (15 % → 19 %), pero el Dice queda igual (0,914 → 0,915, p = 0,39) y vuelve a marcar algo de red. Se descartó.</div>
+      </div>
+    </div>
+    <div class="notas">La pregunta obvia: si se escapan pelos sobre la lesión, ¿por qué no detectarlos mejor? Lo probamos. Buscando rectas largas se recuperan pelos que tocan la red, pero la segmentación no cambia. Conclusión del frente A: en PH2 los pelos casi nunca hacen fallar la segmentación; lo que importaba era no dañar las imágenes sin pelos. Paso al frente B, que toma esta imagen para encontrar el borde.</div>
+  </section>
+
+  <!-- ============ FRENTE B ============ -->
+  <section class="diapo separador" data-seccion="b">
+    <div class="grande">B</div>
+    <h1>Segmentación y criterios A, B y C</h1>
+    <p>Encontrar el borde de la lesión y medir sobre ella asimetría, borde y colores, como lo hace el dermatólogo.</p>
+    <div class="notas">Frente B. Unos 5 minutos. Segmentación, cómo se evalúa, asimetría de forma y de pigmento (hipótesis 4), borde y color.</div>
+  </section>
+
+  <!-- B · Segmentación -->
+  <section class="diapo" data-seccion="b">
+    <div class="rotulo">Segmentación</div>
+    <h2>Dos métodos para encontrar el borde, sobre el canal azul</h2>
+    <div class="tarjetas c2" style="margin-top:30px">
+      <div class="tt"><h3>Crecimiento de regiones <small>cursada</small></h3><p>Arranca del píxel más oscuro del centro y agrega vecinos mientras no superen un límite de brillo a mitad de camino entre lesión y piel.</p></div>
+      <div class="tt nuevo"><h3>Random Walker <small>nuevo</small></h3><p>Cada píxel va a la semilla (lesión o piel) a la que es más probable que llegue un caminante que se mueve al azar, con pasos difíciles a través de los bordes.</p></div>
+    </div>
+    <div class="lamina" style="flex:1; margin-top:22px">
+      <span class="origen">Figura de la cursada</span>
+      <img src="img/grupo/m3_casos_dificiles.jpg" alt="Casos donde falla el crecimiento de regiones">
+    </div>
+    <p class="nota-chica" style="margin-top:10px">Dónde fallaba el crecimiento de regiones · blanco punteado: dermatólogo · amarillo: algoritmo. Canal azul: la melanina absorbe más el azul, es el que mejor separa lesión y piel (AUC 0,976).</p>
+    <div class="notas">Frente B: completar con los parámetros de Random Walker y cómo se eligen las semillas. Estos son los casos difíciles de la cursada: lesiones de borde difuso o que tocan el borde de la imagen. La pregunta es si Random Walker los resuelve.</div>
+  </section>
+
+  <!-- B · Métricas -->
+  <section class="diapo" data-seccion="b">
+    <div class="rotulo">Evaluar la segmentación</div>
+    <h2>El Dice dice cuánto se equivoca, pero no dónde ni de qué tipo</h2>
+    <div class="tarjetas c2" style="margin-top:34px">
+      <div class="tt"><h3>Dice</h3><p>Superposición con el borde del dermatólogo. Un solo número para todo el error.</p></div>
+      <div class="tt nuevo"><h3>Sensibilidad y especificidad por píxel</h3><p>Separan quedarse corto (se pierde la periferia, donde están estrías y regresión) de pasarse (entra piel al medir el color).</p></div>
+      <div class="tt nuevo"><h3>Hausdorff al percentil 95</h3><p>Cuántos píxeles se aleja el contorno. No depende del tamaño de la lesión.</p></div>
+      <div class="tt nuevo"><h3>Dice entre métodos</h3><p>Si dos métodos no coinciden entre sí, el borde es ambiguo; si coinciden y fallan, es error del método.</p></div>
+    </div>
+    <div class="pendiente" style="margin-top:26px"><b>Pendiente · Frente B</b>Crecimiento de regiones vs. Random Walker con las cuatro métricas en entrenamiento (tabla o boxplots) y cuál se usa.</div>
+    <div class="notas">Frente B: reemplazar el recuadro naranja por los resultados.</div>
+  </section>
+
+  <!-- B · Asimetría -->
+  <section class="diapo" data-seccion="b">
+    <div class="rotulo">Criterio A · Hipótesis 4</div>
+    <h2>El dermatólogo mira la forma y también cómo se reparte el pigmento</h2>
+    <div class="lamina" style="flex:1; margin-top:24px">
+      <span class="origen">Figura de la cursada</span>
+      <img src="img/grupo/m4_asimetria_ejemplos.jpg" alt="Ejemplos de asimetría de forma">
+    </div>
+    <div class="tarjetas c2" style="margin-top:20px">
+      <div class="tt"><h3>Forma <small>cursada</small></h3><p>Se refleja la máscara sobre sus dos ejes principales: fracción de lesión que queda sin pareja. Asimétrico si supera 0,11.</p></div>
+      <div class="tt nuevo"><h3>Pigmento <small>nuevo</small></h3><p>Sobre los mismos ejes se refleja la imagen: diferencia de color (ΔE), distancia entre histogramas de las mitades y corrimiento del centroide oscuro.</p></div>
+    </div>
+    <div class="pendiente" style="margin-top:18px"><b>Pendiente · Frente B · H4</b>κ de A con el dermatólogo, sólo forma (cursada: 0,38) vs. forma + pigmento, y umbrales elegidos.</div>
+    <div class="notas">El caso de la derecha (IMD312) es la motivación: por forma es simétrica, el dermatólogo le puso 2. La diferencia está en el pigmento. Un eje cuenta como asimétrico si lo es en forma o en color.</div>
+  </section>
+
+  <!-- B · Borde y color -->
+  <section class="diapo" data-seccion="b">
+    <div class="rotulo">Criterios B y C</div>
+    <h2>Borde, forma del contorno y colores</h2>
+    <div class="cuerpo">
+      <div class="col" style="flex:1">
+        <div class="tarjetas">
+          <div class="tt"><h3>Borde</h3><p>El contorno se divide en 8 sectores; en cada uno, el gradiente de Sobel dice si el pigmento corta de golpe.</p></div>
+          <div class="tt nuevo"><h3>Forma del contorno</h3><p>La circularidad baja tanto si la lesión es alargada como si es irregular. Se suman solidez, dimensión fractal y descriptores de Fourier.</p></div>
+          <div class="tt"><h3>Color</h3><p>Cada píxel va al más cercano de 6 colores de referencia; un color cuenta si ocupa más del 5 %. Alternativa: superpíxeles (maskSLIC).</p></div>
+        </div>
+        <div class="pendiente" style="margin-top:16px"><b>Pendiente · Frente B</b>Separación por grupo de los descriptores de forma y superpíxeles; sensibilidad a los umbrales de 5 % y 0,11.</div>
+      </div>
+      <div class="lamina" style="flex:1.05">
+        <span class="origen">Figura de la cursada</span>
+        <img src="img/grupo/m4_mapa_colores.jpg" alt="Mapa de colores de tres lesiones">
+      </div>
+    </div>
+    <div class="notas">Cerrar con el pase al frente C: con el borde y estos criterios se tiene A, B y C; falta D y la textura, que se miden adentro de la misma máscara.</div>
+  </section>
+
+  <!-- ============ FRENTE C ============ -->
+  <section class="diapo separador" data-seccion="c">
+    <div class="grande">C</div>
+    <h1>Textura, modelos y resultados</h1>
+    <p>Medir lo que hay adentro de la lesión y aprender a combinar todos los descriptores para decidir si es sospechosa.</p>
+    <div class="notas">Frente C. Unos 5 minutos. Textura y estructuras, wavelet (hipótesis 3), red de pigmento, modelos y resultados (hipótesis 2).</div>
+  </section>
+
+  <!-- C · Textura y zonas -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">Criterio D y textura</div>
+    <h2>Qué hay adentro de la lesión: textura, estructuras y zonas</h2>
+    <div class="tarjetas c3" style="margin-top:30px">
+      <div class="tt"><h3>GLCM</h3><p>Cuántas veces aparece cada par de grises vecinos. Siete atributos: contraste, homogeneidad, energía…</p></div>
+      <div class="tt"><h3>Estructuras (D)</h3><p>Una medida por estructura: contraste local (red atípica), black-hat (puntos y glóbulos), hessiana (estrías), color (regresión y velo).</p></div>
+      <div class="tt"><h3>Zonas</h3><p>Centro, periferia e interfases, con la distancia al borde. 10 contrastes de color y textura entre zonas.</p></div>
+    </div>
+    <div class="lamina" style="flex:1; margin-top:22px">
+      <img src="img/grupo/m6_zonas.jpg" alt="Zonas de la lesión en IMD075">
+    </div>
+    <div class="notas">Frente C: completar. Los umbrales de cada estructura se eligen con Youden en entrenamiento, contra lo que anotó el dermatólogo en PH2.</div>
+  </section>
+
+  <!-- C · Wavelet -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">Técnica nueva · Hipótesis 3</div>
+    <h2>La wavelet separa la textura por tamaño y por orientación</h2>
+    <div class="cuerpo">
+      <div class="lamina" style="flex:1.1">
+        <img src="img/grupo/m8_wavelet_ejemplo.jpg" alt="Descomposición wavelet en tres niveles">
+      </div>
+      <div class="col centro" style="flex:1">
+        <p>La GLCM resume cada atributo en <strong>un número</strong> y mezcla patrones de todos los tamaños.</p>
+        <p>La wavelet (Daubechies 2) filtra con pasa-bajos y pasa-altos y reduce a la mitad: en cada nivel, detalles <strong>horizontal, vertical y diagonal</strong> de unos 2, 4 y 8 px.</p>
+        <div class="idea">En cada una de las 9 subbandas: energía (cuánto detalle hay) y entropía (cómo se reparte). <strong>18 descriptores.</strong></div>
+        <div class="pendiente"><b>Pendiente · Frente C · H3</b>AUC con y sin wavelet y su diferencia con IC 95 %.</div>
+      </div>
+    </div>
+    <div class="notas">Antes de transformar, lo que queda fuera de la lesión se rellena con su brillo medio, para que el salto lesión-piel no domine todas las subbandas. La entropía se divide por log2 N para que no dependa del tamaño de la lesión.</div>
+  </section>
+
+  <!-- C · Red de pigmento -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">Red de pigmento</div>
+    <h2>El mismo filtro de crestas que detecta pelos mide la red</h2>
+    <div class="cuerpo">
+      <div class="lamina" style="flex:0.95">
+        <img src="img/grupo/m8_red_crestas.jpg" alt="Filtro de crestas en un nevo común y un melanoma">
+      </div>
+      <div class="col centro" style="flex:1">
+        <p>Frangi sobre el canal V de la lesión, sin un anillo de 5 px junto al borde (el salto lesión-piel no es red).</p>
+        <p>Responde a líneas <strong>finas, regulares y con buen contraste</strong>, como las de la red típica.</p>
+        <div class="idea">Por eso da <strong>menos</strong> en las lesiones sospechosas: mide cuánta red regular hay, y complementa al contraste local, que capta la irregularidad (Spearman −0,46 a −0,53).</div>
+      </div>
+    </div>
+    <div class="notas">Acá se conecta con el frente A: lo que allá era un problema (la red se parece a un pelo) acá es la medida. Arriba un nevo común con red regular, abajo un melanoma: el filtro casi no responde.</div>
+  </section>
+
+  <!-- C · Modelos -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">Aprendizaje automático</div>
+    <h2>Dos modelos distintos aprenden a combinar los descriptores</h2>
+    <div class="cadena" style="margin-top:40px">
+      <div class="eslabon"><span class="n">1</span><b>Descriptores</b><span>Sólo los que salen de la imagen</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon"><span class="n">2</span><b>Reducción</b><span>Sacar correlación &gt; 0,9, o PCA al 95 %</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon" style="border-color:var(--verde)"><span class="n" style="color:var(--verde)">3</span><b>SVM · Random Forest</b><span>Hiperparámetros por grilla con validación cruzada de 5</span></div>
+      <div class="flecha">→</div>
+      <div class="eslabon"><span class="n">4</span><b>Umbral</b><span>Youden, con predicciones fuera de la partición</span></div>
+    </div>
+    <div class="tarjetas c2" style="margin-top:30px">
+      <div class="tt"><h3>SVM con núcleo RBF</h3><p>Frontera de mayor margen en un espacio transformado. <strong>C</strong>: cuánto se castigan los errores; <strong>γ</strong>: hasta dónde influye cada imagen.</p></div>
+      <div class="tt"><h3>Random Forest</h3><p>Promedio de árboles entrenados con muestras al azar de imágenes y descriptores. Profundidad, imágenes por hoja y descriptores por división.</p></div>
+    </div>
+    <p class="nota-chica">Escalado y reducción van dentro del pipeline: en cada partición se ajustan sólo con su parte de entrenamiento, para que no se filtre información. Clases ponderadas (120 sospechosas, 80 comunes).</p>
+    <div class="notas">Frente C: completar con qué reducción quedó y los hiperparámetros elegidos.</div>
+  </section>
+
+  <!-- C · Resultados H2 -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">Resultado · Hipótesis 2</div>
+    <h2>¿Los modelos separan mejor que el TDS?</h2>
+    <div class="cuerpo">
+      <div class="col" style="flex:1.15">
+        <table class="t">
+          <tr><th>60 imágenes de prueba</th><th>Sens.</th><th>Esp.</th><th>F1</th><th>AUC (IC 95 %)</th></tr>
+          <tr><td><b>TDS</b> · umbral 4,75</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td><b>TDS</b> · umbral de Youden</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td><b>SVM</b></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+          <tr><td><b>Random Forest</b></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+        </table>
+        <div class="pendiente" style="margin-top:22px"><b>Pendiente · Frente C · H2</b>Completar la tabla, diferencia de AUC de cada modelo con el TDS (bootstrap, 2000 sorteos) y validación cruzada repetida sobre las 200.</div>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="lamina" style="flex:none">
+          <span class="origen">Referencia de la cursada</span>
+          <img src="img/grupo/m7_roc.jpg" alt="Curva ROC del TDS en la cursada">
+        </div>
+        <p class="nota-chica" style="margin-top:10px">Línea de base: el TDS de la cursada en prueba (AUC 0,77). Se reemplaza por las curvas de los modelos.</p>
+      </div>
+    </div>
+    <div class="notas">El TDS se informa con su umbral clínico y con el umbral de Youden de entrenamiento: esa es la comparación justa, porque los modelos también eligen su umbral con los datos. La diferencia de AUC es significativa si su intervalo no incluye al cero.</div>
+  </section>
+
+  <!-- C · Importancia -->
+  <section class="diapo" data-seccion="c">
+    <div class="rotulo">¿En qué se apoya el modelo?</div>
+    <h2>Importancia por permutación: cuánto cae el AUC si se mezcla un descriptor</h2>
+    <div class="cuerpo">
+      <div class="col centro" style="flex:1">
+        <p>Se mezclan los valores de un descriptor entre las imágenes de prueba, sin reentrenar, y se mide cuánto baja el AUC.</p>
+        <p>Como descriptores parecidos se reemplazan entre sí, también se permutan <strong>por grupo</strong>: ABCD, forma, GLCM, estructuras, red, wavelet y zonas.</p>
+        <div class="idea">Responde la segunda parte de la pregunta: ¿el modelo se apoya en los criterios de la regla o en información nueva?</div>
+      </div>
+      <div class="col centro" style="flex:1">
+        <div class="pendiente" style="min-height:420px; display:flex; flex-direction:column; justify-content:center; text-align:center"><b>Pendiente · Frente C</b>Gráfico de barras: caída de AUC por grupo de descriptores, para SVM y Random Forest.</div>
+      </div>
+    </div>
+    <div class="notas">A diferencia de la importancia propia del Random Forest, se calcula con imágenes que el modelo no vio, no favorece a descriptores con muchos valores distintos y sirve igual para los dos modelos.</div>
+  </section>
+
+  <!-- ============ CIERRE ============ -->
+  <section class="diapo" data-seccion="cierre">
+    <div class="rotulo">Las hipótesis, una por una</div>
+    <h2>Qué se cumplió</h2>
+    <table class="t" style="margin-top:36px">
+      <tr><th style="width:90px"></th><th>Hipótesis</th><th style="width:520px">Resultado</th></tr>
+      <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">A medias (entrenamiento): sin pelos deja de empeorar; con pelos no mejora. <span class="estado-pend">Falta prueba.</span></td></tr>
+      <tr><td><span class="chip c">H2</span></td><td><b>Los modelos</b> superan al TDS en AUC</td><td class="estado-pend">Pendiente · Frente C</td></tr>
+      <tr><td><span class="chip c">H3</span></td><td><b>La wavelet</b> mejora respecto de usar sólo la GLCM</td><td class="estado-pend">Pendiente · Frente C</td></tr>
+      <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-pend">Pendiente · Frente B</td></tr>
+    </table>
+    <div class="notas">Una oración por hipótesis, con el número de prueba.</div>
+  </section>
+
+  <section class="diapo" data-seccion="cierre">
+    <div class="rotulo">En síntesis</div>
+    <h2>Conclusiones y limitaciones</h2>
+    <ul class="conclusiones">
+      <li>Un detector de pelos que no confunde la red de pigmento<span>Dejó de dañar las imágenes sin pelos; en PH2 los pelos casi nunca hacen fallar la segmentación.</span></li>
+    </ul>
+    <div class="pendiente" style="margin-top:30px; max-width:1300px"><b>Pendiente · Frentes B y C</b>Una conclusión por frente, con su número. Limitaciones: 60 imágenes de prueba (intervalos anchos), una sola base, una etiqueta de pelos hecha por nosotros. Trabajo futuro y objetivos de máxima alcanzados.</div>
+    <div class="notas">Cerrar con la respuesta a la pregunta del principio: si el clasificador supera al TDS y en qué se apoya.</div>
+  </section>
+
+  <section class="diapo separador" data-seccion="cierre">
+    <h1 style="font-size:96px">¿Preguntas?</h1>
+    <p>Grupo 2 · Cassano Nieto · D'Elía · Ortega</p>
+    <div class="notas">5 minutos de preguntas. Todos tenemos que poder responder sobre cualquier parte.</div>
+  </section>
+
+  <div id="progreso"></div>
+  <div id="pie"></div>
+  <div id="numero"></div>
+</div>
+
+<div id="notas"><div class="titulo">Notas del orador</div><div id="texto-notas"></div></div>
+<div id="ayuda">← → o espacio para avanzar · N notas · F pantalla completa</div>
+
+<script>
+(() => {
+  const escenario = document.getElementById("escenario");
+  const diapos = [...document.querySelectorAll(".diapo")];
+  const progreso = document.getElementById("progreso");
+  const numero = document.getElementById("numero");
+  const panelNotas = document.getElementById("notas");
+  const textoNotas = document.getElementById("texto-notas");
+  const pie = document.getElementById("pie");
+  const secciones = document.getElementById("secciones");
+  let actual = 0;
+  const PIES = {
+    intro: "Grupo 2 · Clasificación de lesiones dermatoscópicas sospechosas",
+    a: "Frente A · Base de datos y mejoramiento",
+    b: "Frente B · Segmentación y criterios",
+    c: "Frente C · Textura, modelos y resultados",
+    cierre: "Grupo 2 · Cierre"
+  };
+  if (location.search.includes("captura")) document.body.classList.add("sin-anim");
+
+  function escalar() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    escenario.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener("resize", escalar); escalar();
+
+  const pasoDe = new Map();
+  function mostrarPaso(d, k) {
+    pasoDe.set(d, k);
+    d.querySelectorAll(".pasos-img img").forEach((im, i) => im.classList.toggle("visible", i === k));
+    d.querySelectorAll(".lista-pasos li").forEach((li, i) => {
+      li.classList.toggle("actual", i === k);
+      li.classList.toggle("hecho", i < k);
+    });
+  }
+  diapos.forEach(d => {
+    if (!d.dataset.pasos) return;
+    d.querySelectorAll(".lista-pasos li").forEach((li, i) => li.addEventListener("click", () => mostrarPaso(d, i)));
+    mostrarPaso(d, 0);
+  });
+
+  function mostrarVista(d, vista) {
+    d.querySelectorAll(".boton").forEach(b => b.classList.toggle("activo", b.dataset.vista === vista));
+    d.querySelectorAll("img[data-base]").forEach(im => { im.src = `img/${im.dataset.base}_${vista}.jpg`; });
+    d.querySelectorAll("b[data-dato]").forEach(b => {
+      const [cursada, nuevo] = b.dataset.dato.split(" · ");
+      b.textContent = vista === "original" ? "contorno de la lesión en celeste"
+                    : vista === "cursada" ? `${cursada} de la lesión marcada como pelo`
+                    : `${nuevo} de la lesión marcada como pelo`;
+    });
+  }
+  diapos.forEach(d => {
+    if (!d.dataset.vistas) return;
+    d.querySelectorAll(".boton").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); mostrarVista(d, b.dataset.vista); }));
+  });
+  ["cursada", "nuevo"].forEach(v => [0, 1, 2].forEach(i => { new Image().src = `img/red_${i}_${v}.jpg`; }));
+
+  document.querySelectorAll("[data-comparador]").forEach(c => {
+    const arriba = c.querySelector(".arriba"), barra = c.querySelector(".barra");
+    let arrastrando = false;
+    const mover = x => {
+      const r = c.getBoundingClientRect();
+      const f = Math.min(Math.max((x - r.left) / r.width, 0), 1);
+      arriba.style.clipPath = `inset(0 ${100 - f * 100}% 0 0)`;
+      barra.style.left = `${f * 100}%`;
+    };
+    c.addEventListener("pointerdown", e => { arrastrando = true; c.setPointerCapture(e.pointerId); mover(e.clientX); e.stopPropagation(); });
+    c.addEventListener("pointermove", e => arrastrando && mover(e.clientX));
+    c.addEventListener("pointerup", () => { arrastrando = false; });
+    c.addEventListener("click", e => e.stopPropagation());
+  });
+
+  function ir(i) {
+    actual = Math.min(Math.max(i, 0), diapos.length - 1);
+    const d = diapos[actual];
+    diapos.forEach((x, k) => x.classList.toggle("activa", k === actual));
+    progreso.style.width = `${(actual + 1) / diapos.length * 100}%`;
+    numero.textContent = `${actual + 1} / ${diapos.length}`;
+    pie.style.visibility = actual === 0 ? "hidden" : "visible";
+    const s = d.dataset.seccion || "";
+    secciones.style.opacity = s ? 1 : 0;
+    const acento = getComputedStyle(d).getPropertyValue("--acento").trim();
+    secciones.querySelectorAll("span").forEach(x => {
+      x.classList.toggle("activa", x.dataset.s === s);
+      x.style.color = x.dataset.s === s ? acento : "";
+    });
+    progreso.style.background = acento;
+    pie.textContent = PIES[s] || "";
+    const n = d.querySelector(".notas");
+    textoNotas.textContent = n ? n.textContent : "";
+    history.replaceState(null, "", location.search + `#${actual + 1}`);
+  }
+
+  function avanzar(sentido) {
+    const d = diapos[actual];
+    if (d.dataset.pasos) {
+      const k = pasoDe.get(d), total = +d.dataset.pasos;
+      if (sentido > 0 && k < total - 1) return mostrarPaso(d, k + 1);
+      if (sentido < 0 && k > 0) return mostrarPaso(d, k - 1);
+    }
+    ir(actual + sentido);
+  }
+
+  addEventListener("keydown", e => {
+    const d = diapos[actual];
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); avanzar(1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); avanzar(-1); }
+    else if (e.key === "Home") ir(0);
+    else if (e.key === "End") ir(diapos.length - 1);
+    else if (e.key === "n" || e.key === "N") panelNotas.classList.toggle("abiertas");
+    else if (e.key === "f" || e.key === "F") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+    else if (d.dataset.vistas && ["1", "2", "3"].includes(e.key)) mostrarVista(d, ["original", "cursada", "nuevo"][+e.key - 1]);
+  });
+
+  escenario.addEventListener("click", e => {
+    if (e.target.closest("button, .lista-pasos, [data-comparador]")) return;
+    avanzar(e.clientX > innerWidth / 2 ? 1 : -1);
+  });
+
+  setTimeout(() => { document.getElementById("ayuda").style.opacity = 0; }, 4000);
+  const inicial = parseInt(location.hash.slice(1), 10);
+  ir(Number.isFinite(inicial) ? inicial - 1 : 0);
+})();
+</script>
+</body>
+</html>
