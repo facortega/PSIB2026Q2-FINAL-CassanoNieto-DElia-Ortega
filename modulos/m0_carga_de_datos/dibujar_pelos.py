@@ -33,6 +33,12 @@ from modulos.m0_carga_de_datos import carga_de_datos as cd
 RADIO_INICIAL = 3
 COLOR_PINTADO = (1.0, 0.85, 0.0, 0.55)
 
+# Matplotlib trae atajos propios en algunas de nuestras teclas (s = guardar figura, q = cerrar,
+# h = vista inicial, g = grilla, flechas = zoom anterior/siguiente). Se sacan para que esas teclas
+# sólo hagan lo que dice esta herramienta.
+for _clave in ("keymap.save", "keymap.quit", "keymap.home", "keymap.grid", "keymap.back", "keymap.forward"):
+    plt.rcParams[_clave] = []
+
 
 def pintar_trazo(mascara, desde, hasta, radio, valor=True):
     """Pinta (o borra) en `mascara` un trazo de discos de `radio` px entre dos puntos (fila, col).
