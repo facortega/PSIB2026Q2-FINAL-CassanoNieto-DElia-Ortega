@@ -1,0 +1,6 @@
+medida,AUC sospechosa,sentido,Spearman con circularidad
+circularidad,0.7536139455782312,más baja en sospechosas,1.0
+solidez,0.7366071428571428,más baja en sospechosas,0.9616583936498219
+dimensión fractal,0.6932397959183673,más alta en sospechosas,-0.704502416304039
+alargamiento (Fourier k = 2),0.653061224489796,más alta en sospechosas,-0.49562441232424403
+irregularidad (Fourier k ≥ 3),0.7215136054421768,más alta en sospechosas,-0.8207036802169209
