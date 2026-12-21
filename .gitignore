@@ -35,3 +35,6 @@ Thumbs.db
 .idea/
 *.zip
 datos/derm7pt/
+
+# Modelos que entrena la interfaz (se rehacen solos)
+resultados/modelos_interfaz.joblib
