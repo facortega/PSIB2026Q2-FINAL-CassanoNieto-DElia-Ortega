@@ -12,6 +12,7 @@ import time
 
 import cv2
 import numpy as np
+import pandas as pd
 from scipy import ndimage as ndi
 from skimage import color, filters, segmentation, transform
 from sklearn.cluster import KMeans
@@ -284,39 +285,160 @@ def evaluar_imagen(img, valida, referencia, grilla, sigmas, radios):
 
 # ================================ FINAL (frente B) ================================
 
-def segmentar_random_walker(img, valida=None):
-    """B1: segmentación con Random Walker [Grady, 2006].
+# Parámetros del Random Walker (B1). Los elegimos con la grilla del cuaderno sobre las imágenes de
+# entrenamiento.
+BETA_RW = 2000              # cuánto le cuesta al caminante cruzar un salto de brillo (casi no cambia el Dice)
+MARCA_LESION_RW = 0.4       # los píxeles más oscuros que este nivel y conectados con el centro son semilla de lesión
+MARCA_PIEL_RW = 0.6         # los píxeles más claros que este nivel y conectados con la franja del borde son semilla de piel
+BANDA_PIEL_RW = 15          # ancho en px de la franja del borde de la zona válida que se usa para las semillas de piel
+ESCALA_RW = 0.5             # el sistema se resuelve en la imagen reducida, porque a tamaño completo tarda unas 4 veces más
 
-    Cada píxel va a la semilla (lesión o piel) a la que es más probable que llegue un
-    caminante aleatorio. Semillas: el centro de la lesión y la piel del borde de la imagen.
-    Misma convención que segmentar(): máscara bool, una sola región, sin huecos.
 
-    PENDIENTE (B1): skimage.segmentation.random_walker sobre el canal de trabajo (azul),
-    semillas a partir de semilla_y_niveles(), posprocesar() al final; parámetro beta elegido
-    con entrenamiento, mirando sobre todo las imágenes donde el crecimiento de regiones falló.
+def semillas_random_walker(canal, valida, marca_lesion=None, marca_piel=None):
+    """Arma las etiquetas de semilla que necesita random_walker.
+
+    Devuelve una matriz del tamaño de la imagen donde 1 es semilla de lesión, 2 es semilla de piel,
+    0 es un píxel que el caminante tiene que decidir y -1 es un píxel fuera de la zona válida, que
+    no participa del cálculo.
+
+    Los niveles de referencia son los mismos que usa el crecimiento de regiones (semilla_y_niveles).
+    El nivel de la lesión es el percentil 5 del recuadro central y el de la piel es el percentil 90
+    de la zona válida. Las marcas se expresan como una fracción del camino entre esos dos niveles,
+    así que funcionan igual en imágenes con distinto brillo o contraste.
+
+    Las semillas de lesión son los píxeles oscuros que están conectados con la semilla del centro.
+    Las semillas de piel son las zonas claras que tocan la franja del borde de la zona válida. Si
+    usáramos sólo la franja, el viñeteo (que oscurece el borde de la foto) dejaría muy pocas semillas
+    de piel y el caminante se escaparía hacia afuera. Si la lesión llega al borde de la foto, esa
+    parte no es clara y por lo tanto no recibe semillas de piel.
     """
-    raise NotImplementedError("B1: falta programar segmentar_random_walker()")
+    marca_lesion = MARCA_LESION_RW if marca_lesion is None else marca_lesion
+    marca_piel = MARCA_PIEL_RW if marca_piel is None else marca_piel
+    semilla, nivel_lesion, nivel_piel = semilla_y_niveles(canal, valida)
+    contraste = max(nivel_piel - nivel_lesion, 1e-3)
+
+    # Semillas de lesión: la componente conexa oscura que contiene a la semilla del centro
+    etiquetas = np.zeros(canal.shape, np.int32)
+    oscuro, _ = ndi.label((canal <= nivel_lesion + marca_lesion * contraste) & valida)
+    if oscuro[semilla] > 0:
+        etiquetas[oscuro == oscuro[semilla]] = 1
+    etiquetas[semilla] = 1
+
+    # Semillas de piel: todas las componentes claras que tienen al menos un píxel dentro de la
+    # franja del borde. La franja se obtiene restando a la zona válida su versión erosionada.
+    claro, _ = ndi.label((canal >= nivel_lesion + marca_piel * contraste) & valida)
+    banda = valida & ~ndi.binary_erosion(valida, iterations=BANDA_PIEL_RW, border_value=0)
+    etiquetas[np.isin(claro, np.unique(claro[banda & (claro > 0)])) & (claro > 0)] = 2
+    etiquetas[~valida] = -1
+    return etiquetas
 
 
-def metricas_segmentacion(automatica, referencia):
-    """B2: métricas que informan algo distinto del Dice [Taha y Hanbury, 2015].
+def segmentar_random_walker(img, valida=None, beta=None, sigma=None, marca_lesion=None,
+                            marca_piel=None, posprocesado=True):
+    """Segmenta la lesión con el método de Random Walker (tarea B1).
 
-    Entra: automatica, referencia   máscaras bool del mismo tamaño
-    Sale : dict con
-        "dice"            2|A∩B| / (|A|+|B|)
-        "sensibilidad"    fracción de la lesión de referencia que se detectó (quedarse corto)
-        "especificidad"   fracción de la piel que quedó afuera (pasarse)
-        "hd95"            distancia de Hausdorff al percentil 95 entre contornos, en px
+    Para cada píxel sin etiquetar, el método calcula la probabilidad de que un caminante aleatorio
+    que sale de ese píxel llegue antes a una semilla de lesión que a una de piel, y le asigna el lado
+    más probable. El caminante pasa de un píxel a su vecino con un peso exp(-beta·Δ²), donde Δ es la
+    diferencia de brillo entre los dos, así que le cuesta mucho cruzar un borde. Encontrar esas
+    probabilidades equivale a resolver la ecuación de Laplace sobre el grafo de píxeles, que es un
+    sistema lineal que skimage resuelve con gradiente conjugado.
 
-    PENDIENTE (B2): hd95 con scipy.ndimage.distance_transform_edt de cada contorno.
+    El método trabaja sobre el mismo canal azul suavizado que el crecimiento de regiones (preparar)
+    y usa las semillas de semillas_random_walker. Sigue la misma convención que segmentar(), es decir
+    que devuelve una máscara booleana con una sola región y sin huecos.
     """
-    raise NotImplementedError("B2: falta programar metricas_segmentacion()")
+    beta = BETA_RW if beta is None else beta
+    if valida is None:
+        valida = np.ones(img.shape[:2], bool)
+    canal = preparar(img, sigma)
+    etiquetas = semillas_random_walker(canal, valida, marca_lesion, marca_piel)
+
+    # Si no hay piel clara en el borde, el caminante no tiene contra qué competir y la lesión
+    # queda directamente como la zona de semillas de lesión.
+    if not (etiquetas == 2).any():
+        cruda = etiquetas == 1
+    else:
+        # Reducimos la imagen para que el sistema sea más chico. Fuera de la zona válida ponemos el
+        # nivel de la piel, porque las esquinas negras no participan pero inflarían el desvío con el
+        # que random_walker escala beta. Las etiquetas se reducen por vecino más cercano para no
+        # inventar valores de semilla intermedios.
+        _, _, nivel_piel = semilla_y_niveles(canal, valida)
+        chico = transform.rescale(np.where(valida, canal, nivel_piel), ESCALA_RW, anti_aliasing=True)
+        semillas = transform.resize(etiquetas, chico.shape, order=0, preserve_range=True,
+                                    anti_aliasing=False).astype(np.int32)
+        res = segmentation.random_walker(chico, semillas, beta=beta, mode="cg_j")
+
+        # Volvemos al tamaño original interpolando la máscara y umbralizando en 0,5
+        cruda = transform.resize((res == 1).astype(float), canal.shape, order=1) > 0.5
+        cruda &= valida
+    return posprocesar(cruda) if posprocesado else cruda
+
+
+def metricas_segmentacion(automatica, referencia, valida=None):
+    """Calcula métricas de segmentación que informan cosas que el Dice no muestra (tarea B2).
+
+    Recibe la máscara automática y la de referencia, las dos booleanas y del mismo tamaño. Si se
+    pasa la zona válida, la piel se cuenta sólo dentro de ella, y si no se pasa se cuenta en toda la
+    foto. Devuelve un diccionario con estos valores:
+
+        dice            2|A∩B| / (|A| + |B|)
+        sensibilidad    fracción de la lesión de referencia que se detectó (mide si se queda corto)
+        especificidad   fracción de la piel que quedó afuera (mide si se pasa)
+        hd95            distancia de Hausdorff al percentil 95 entre los contornos, en píxeles
+        exceso          píxeles de piel marcados como lesión divididos por el área de la lesión
+
+    La especificidad se calcula sobre toda la piel visible, que es mucho más grande que la lesión,
+    así que siempre da cerca de 1 aunque el método se pase bastante. Por eso agregamos el exceso,
+    que mide lo mismo pero en unidades de la lesión. Por ejemplo, un exceso de 0,10 quiere decir
+    que se agregó un 10 % del área de la lesión.
+    """
+    a, b = np.asarray(automatica, bool), np.asarray(referencia, bool)
+    zona = np.ones(a.shape, bool) if valida is None else np.asarray(valida, bool) | b
+
+    # Matriz de confusión por píxel. Los falsos positivos y verdaderos negativos se cuentan sólo
+    # dentro de la zona donde tiene sentido hablar de piel.
+    vp, fn = np.sum(a & b), np.sum(~a & b)
+    fp, vn = np.sum(a & ~b & zona), np.sum(~a & ~b & zona)
+    return {
+        "dice": dice(a, b),
+        "sensibilidad": float(vp / (vp + fn)) if vp + fn else 1.0,
+        "especificidad": float(vn / (vn + fp)) if vn + fp else 1.0,
+        "hd95": hd95(a, b),
+        "exceso": float(fp / b.sum()) if b.any() else np.nan,
+    }
+
+
+def _contorno(m):
+    """Píxeles del borde de una máscara, es decir los que desaparecen al erosionarla una vez."""
+    return m & ~ndi.binary_erosion(m, border_value=0)
+
+
+def hd95(a, b):
+    """Distancia de Hausdorff al percentil 95 entre los contornos de dos máscaras, en píxeles.
+
+    Para cada punto del contorno de una máscara se mide la distancia al contorno de la otra, en los
+    dos sentidos, y se toma el percentil 95 de todas esas distancias. Las distancias salen de la
+    transformada de distancia euclídea del complemento del otro contorno. Usamos el percentil y no
+    el máximo para que un píxel suelto no domine el resultado. Si alguna máscara está vacía
+    devuelve NaN.
+    """
+    a, b = np.asarray(a, bool), np.asarray(b, bool)
+    if not a.any() or not b.any():
+        return np.nan
+    ca, cb = _contorno(a), _contorno(b)
+    distancias = np.concatenate([ndi.distance_transform_edt(~cb)[ca], ndi.distance_transform_edt(~ca)[cb]])
+    return float(np.percentile(distancias, 95))
 
 
 def dice_entre_metodos(mascaras):
-    """B2: Dice entre cada par de métodos, para separar lesiones ambiguas de errores del método.
+    """Calcula el Dice entre cada par de métodos (tarea B2).
 
-    Entra: mascaras  dict {nombre_metodo: máscara bool}
-    Sale : DataFrame cuadrado con el Dice de cada par
+    Recibe un diccionario {nombre del método: máscara booleana} y devuelve un DataFrame cuadrado con
+    el Dice de cada par. Sirve para separar las lesiones de borde ambiguo, donde los métodos
+    coinciden entre sí pero no con el dermatólogo, de las imágenes difíciles, donde los métodos no
+    coinciden entre ellos.
     """
-    raise NotImplementedError("B2: falta programar dice_entre_metodos()")
+    nombres = list(mascaras)
+    return pd.DataFrame([[dice(mascaras[i], mascaras[j]) for j in nombres] for i in nombres],
+                        index=nombres, columns=nombres)
