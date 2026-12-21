@@ -35,7 +35,13 @@ En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detec
 
 \subsection{Segmentación y criterios}
 \frente{B}
-\pendiente{Random Walker vs. crecimiento de regiones con las cuatro métricas; Dice entre métodos. Hipótesis 4: $\kappa$ de A con y sin asimetría del pigmento. Forma del borde y superpíxeles: separación por grupo. Sensibilidad a los umbrales de la cursada.}
+% Números de PRUEBA: salen de la sección 3 de segmentacion_final.ipynb y de la sección 6 de criterios_final.ipynb
+% (CORRIDA_FINAL = True, una sola vez, después de la integración). Tablas: m3_metodos_final_prueba.tex y m4_hipotesis4.tex.
+\pendiente{Tabla m3\_metodos\_final\_prueba: Dice, sensibilidad, especificidad, exceso y Hausdorff 95 del crecimiento de regiones y de Random Walker en prueba, con la prueba de Wilcoxon. Figura m3\_metricas o m3\_fallas\_rw: las fallas se quedan cortas en la periferia clara. Dice entre métodos: cuántas de las mal segmentadas son de borde ambiguo y cuántas difíciles.}
+
+\pendiente{Hipótesis 4 (tabla m4\_hipotesis4): $\kappa$ de A con el dermatólogo en prueba, sólo forma contra forma o color, con el intervalo por \emph{bootstrap} de la diferencia, y el AUC del TDS con cada A. Figura m4\_asimetria\_pigmento con un ejemplo. En entrenamiento: $\kappa$ 0,44 $\rightarrow$ 0,55 y AUC del TDS 0,83 $\rightarrow$ 0,86.}
+
+\pendiente{Forma del borde y superpíxeles (tablas m4\_forma\_borde y m4\_superpixeles, figura m4\_forma\_borde): las cuatro medidas de forma separan a las sospechosas (en entrenamiento, AUC de 0,65 a 0,74), sobre todo la irregularidad y no el alargamiento. Sensibilidad a los umbrales: figura m4\_sensibilidad\_umbrales, ya descripta en Desarrollo.}
 
 \subsection{Clasificación}
 \frente{C}

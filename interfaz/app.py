@@ -11,6 +11,12 @@ Uso, desde la carpeta del repo:
 3. Ver los resultados: A, B, C, D, el TDS, el TDS extendido y la clasificación, comparados
    con PH2; los ejes de simetría, el borde por sector y el mapa de colores; las zonas y los
    mapas de textura; los atributos GLCM y los contrastes entre zonas.
+4. Lo que agregamos para el final (frente B), que es la asimetría del pigmento con el mapa de ΔE
+   y el corrimiento del centroide, la forma del borde con la distancia del centroide al contorno, la solidez y la
+   dimensión fractal, los superpíxeles maskSLIC y la predicción de la SVM y del Random Forest de
+   M8. Los modelos se entrenan con las 140 imágenes de entrenamiento de
+   resultados/caracteristicas.csv. La primera vez que se usan se entrenan y se guardan en
+   resultados/modelos_interfaz.joblib, y se vuelven a entrenar solos si la tabla cambia.
 
 Si una etapa falla, el registro lo dice y la interfaz sigue con lo que se pueda calcular; si
 falla la segmentación, la imagen no se analiza (no se reemplaza por la máscara de PH2).
@@ -54,11 +60,13 @@ from modulos.m4_criterios_abc import criterios_abc  # noqa: E402
 from modulos.m5_textura_criterio_d import textura_criterio_d  # noqa: E402
 from modulos.m6_zonas_y_mapas import zonas_y_mapas  # noqa: E402
 from modulos.m7_clasificacion_resultados import clasificacion_resultados as m7  # noqa: E402
+from modulos.m8_modelos import modelos as m8  # noqa: E402
 
 TABLA = Path(__file__).resolve().parents[1] / "resultados" / "caracteristicas.csv"
 LADO_MAXIMO = 768   # píxeles: las imágenes propias se achican al tamaño de PH2
 TIPOS_IMAGEN = [("Imágenes", "*.png *.jpg *.jpeg *.bmp *.PNG *.JPG *.JPEG *.BMP"), ("Todos los archivos", "*.*")]
-TOTAL_PASOS = 6
+TOTAL_PASOS = 7
+MODELOS_GUARDADOS = TABLA.parent / "modelos_interfaz.joblib"
 METODO_PELOS = "cierre"   # el elegido en M1; es el mismo que usa procesamiento_completo.procesar
 NOMBRES_METODO = {"ninguno": "ninguno", "mediana": "un filtro de mediana", "cierre": "un cierre morfológico",
                   "otsu": "el umbral de Otsu", "crecimiento": "crecimiento de regiones", "watershed": "watershed",
@@ -160,6 +168,40 @@ def ajuste_entrenamiento():
     extendido = m7.tds_extendido(entrenamiento, m7.TERMINOS_EXTRA, entrenamiento)
     return dict(umbrales_estructuras=tabla.attrs["umbrales_estructuras"], entrenamiento=entrenamiento,
                 umbral_tds=m7.umbral_youden(tds, sospechosa), umbral_extendido=m7.umbral_youden(extendido, sospechosa))
+
+
+def modelos_entrenados():
+    """Devuelve la SVM y el Random Forest de M8 entrenados con las 140 imágenes de entrenamiento.
+
+    Los modelos se entrenan igual que en la corrida final. Para cada uno se prueba la reducción de
+    descriptores por correlación y por PCA, con búsqueda en grilla y validación cruzada
+    (m8.entrenar), y se queda la opción de mejor AUC. El umbral de decisión es el de Youden,
+    calculado con predicciones fuera de la partición (m8.umbral_entrenamiento). Como el
+    entrenamiento tarda un rato, el resultado se guarda en MODELOS_GUARDADOS junto con la fecha de
+    la tabla, y sólo se vuelve a entrenar si la tabla cambió.
+
+    Entra: nada; lee resultados/caracteristicas.csv
+    Sale : dict {nombre: (estimador, columnas, umbral)}, o None si la tabla no existe
+    """
+    import joblib
+    if not TABLA.exists():
+        return None
+    fecha = TABLA.stat().st_mtime
+    if MODELOS_GUARDADOS.exists():
+        guardado = joblib.load(MODELOS_GUARDADOS)
+        if guardado.get("fecha") == fecha:
+            return guardado["modelos"]
+    tabla = procesamiento_completo.completar_d(pd.read_csv(TABLA, dtype={"nombre": str}))
+    columnas = m8.columnas_descriptores(tabla)
+    entrenamiento = tabla[tabla["conjunto"] == "entrenamiento"]
+    X, y = entrenamiento[columnas].to_numpy(float), entrenamiento["sospechosa"].to_numpy(bool)
+    modelos = {}
+    for clave, nombre in m8.NOMBRES.items():
+        busquedas = [m8.entrenar(tabla, clave, r, columnas) for r in ("correlacion", "pca")]
+        mejor = max(busquedas, key=lambda b: b.best_score_).best_estimator_
+        modelos[nombre] = (mejor, columnas, m8.umbral_entrenamiento(mejor, X, y))
+    joblib.dump({"fecha": fecha, "modelos": modelos}, MODELOS_GUARDADOS)
+    return modelos
 
 
 def clasificar(tds):
@@ -423,6 +465,7 @@ class Aplicacion(tk.Tk):
         self._armar_registro()
         self._armar_resultado()
         self._armar_criterios()
+        self._armar_forma_pigmento()
         self._armar_zonas()
         self._armar_numeros()
 
@@ -552,7 +595,7 @@ class Aplicacion(tk.Tk):
         derecha.grid(row=0, column=1, sticky="nsew")
         self.lbl_clase = ttk.Label(derecha, style="ClaseSin.TLabel", wraplength=620, justify="left")
         self.lbl_clase.pack(anchor="w", pady=(0, 10))
-        self.t_resultado = self._tabla(derecha, ("Parámetro", "Calculado", "Según PH2"), (330, 130, 140), 11)
+        self.t_resultado = self._tabla(derecha, ("Parámetro", "Calculado", "Según PH2"), (330, 130, 140), 14)
         self.t_resultado.pack(fill="x")
         self.lbl_resultado = ttk.Label(derecha, style="Sub.TLabel", wraplength=620, justify="left")
         self.lbl_resultado.pack(anchor="w", pady=(10, 0))
@@ -567,6 +610,17 @@ class Aplicacion(tk.Tk):
         self.pestanas.add(marco, text="Criterios A, B y C")
         self.g_criterios = Grafico(marco)
         self.g_criterios.pack(fill="both", expand=True)
+
+    def _armar_forma_pigmento(self):
+        """Arma la pestaña nueva del final: asimetría del pigmento, forma del borde y superpíxeles.
+
+        Entra: nada
+        Sale : nada
+        """
+        marco = ttk.Frame(self.pestanas, padding=10)
+        self.pestanas.add(marco, text="Pigmento y forma")
+        self.g_pigmento = Grafico(marco)
+        self.g_pigmento.pack(fill="both", expand=True)
 
     def _armar_zonas(self):
         """Arma la pestaña de zonas y mapas de textura.
@@ -762,7 +816,8 @@ class Aplicacion(tk.Tk):
 
         res = dict(img=img, ref=ref, automatica=None, mascara=None, crit=None, D=None, atributo_d=None, tds=None,
                    tds_extendido=None, ajuste=None, glcm=None, z=None, contrastes=None, ejes=None, gradientes=None,
-                   colores=None, dice=None, mapas={})
+                   colores=None, dice=None, mapas={}, pigmento=None, forma=None, superpixeles=None,
+                   etiquetas_sp=None, modelos=None)
         inicio = time.perf_counter()
 
         paso(1, "Mejoramiento (M1)")
@@ -794,6 +849,15 @@ class Aplicacion(tk.Tk):
         res["colores"] = etapa("M4", criterios_abc.mapa_de_colores, res["mejorada"], m)
         if res["crit"] is not None:
             avisar("texto", f"  ✔ A = {res['crit']['A']}, B = {res['crit']['B']}, C = {res['crit']['C']}\n", "ok")
+        # FINAL (frente B): asimetría del pigmento, forma del borde y superpíxeles
+        res["pigmento"] = etapa("M4", criterios_abc.asimetria_pigmento, res["mejorada"], m)
+        res["forma"] = etapa("M4", criterios_abc.forma_del_borde, m)
+        res["superpixeles"] = etapa("M4", criterios_abc.superpixeles_color, res["mejorada"], m)
+        res["etiquetas_sp"] = etapa("M4", criterios_abc.superpixeles, res["mejorada"], m)
+        if res["pigmento"] is not None:
+            avisar("texto", f"  ✔ A con asimetría del pigmento = {res['pigmento']['A_con_pigmento']} "
+                            f"(ΔE {numero(res['pigmento']['delta_e_mayor'], 1)} y "
+                            f"{numero(res['pigmento']['delta_e_menor'], 1)})\n", "ok")
 
         paso(4, "Textura y criterio D (M5)")
         res["glcm"] = etapa("M5", textura_criterio_d.atributos_glcm, res["v"], m)
@@ -833,6 +897,31 @@ class Aplicacion(tk.Tk):
             avisar("texto", f"  ✔ TDS = {numero(res['tds'])}; TDS extendido = {numero(res['tds_extendido'])}\n", "ok")
         else:
             avisar("texto", "  ⚠ Sin TDS: hacen falta A, B, C y D (ver los avisos de arriba)\n", "aviso")
+
+        paso(7, "SVM y Random Forest (M8)")
+        if not MODELOS_GUARDADOS.exists():
+            avisar("texto", "  … la primera vez se entrenan los modelos (puede tardar un minuto)\n")
+        modelos = etapa("M8", modelos_entrenados)
+        if modelos is None:
+            avisar("texto", "  ⚠ Sin modelos: falta resultados/caracteristicas.csv (python main.py)\n", "aviso")
+        else:
+            # La fila de descriptores sale del mismo procesamiento que arma la tabla de entrenamiento
+            caso = carga_de_datos.Caso(nombre=self.titulo, imagen=img, diagnostico=-1,
+                                       mascara_ref=ref if ref is not None else np.zeros(img.shape[:2], bool))
+            completo = etapa("M8", procesamiento_completo.procesar, caso, "final", METODO_PELOS)
+            if completo is not None:
+                fila = procesamiento_completo.tabla_de_caracteristicas([completo])
+                fila["D"] = res["D"]          # D con los umbrales de entrenamiento, como en la tabla
+                res["modelos"] = {}
+                for nombre, (estimador, columnas, umbral) in modelos.items():
+                    faltan = [c for c in columnas if c not in fila]
+                    if faltan:
+                        avisar("texto", f"  ⚠ {nombre}: faltan {len(faltan)} descriptores ({', '.join(faltan[:3])}…)\n", "aviso")
+                        continue
+                    valor = float(etapa("M8", m8.puntaje, estimador, fila[columnas].to_numpy(float))[0])
+                    res["modelos"][nombre] = (valor, umbral)
+                    avisar("texto", f"  ✔ {nombre}: {'sospechosa' if valor > umbral else 'no sospechosa'} "
+                                    f"(puntaje {numero(valor)}, umbral {numero(umbral)})\n", "ok")
         avisar("listo", res, time.perf_counter() - inicio)
 
     def _revisar_cola(self):
@@ -945,6 +1034,7 @@ class Aplicacion(tk.Tk):
         self._dibujar_lesion()
         self._llenar_resultado()
         self._dibujar_criterios()
+        self._dibujar_pigmento()
         self._dibujar_zonas()
         self._llenar_numeros()
 
@@ -1008,6 +1098,8 @@ class Aplicacion(tk.Tk):
 
         fila("Diagnóstico", None, carga_de_datos.DIAGNOSTICOS[c.diagnostico] if c else None)
         fila("A · Asimetría (0 a 2)", crit["A"] if crit else None, c.asimetria if c else None)
+        fila("A con asimetría del pigmento", res["pigmento"]["A_con_pigmento"] if res["pigmento"] else None,
+             c.asimetria if c else None)
         fila("B · Borde (0 a 8)", crit["B"] if crit else None)
         fila("C · Colores (1 a 6)", crit["C"] if crit else None, c.c_dermatologo if c else None)
         fila("D · Estructuras (0 a 5)", res["D"], c.d_dermatologo if c else None)
@@ -1021,6 +1113,8 @@ class Aplicacion(tk.Tk):
             for nombre, puntaje, umbral in (("TDS", res["tds"], ajuste["umbral_tds"]),
                                             ("TDS extendido", res["tds_extendido"], ajuste["umbral_extendido"])):
                 fila(f"¿Sospechosa? {nombre} > {numero(umbral)}", si_no(None if puntaje is None else puntaje > umbral), ph2)
+            for nombre, (puntaje, umbral) in (res["modelos"] or {}).items():
+                fila(f"¿Sospechosa? {nombre} > {numero(umbral)} (da {numero(puntaje)})", si_no(puntaje > umbral), ph2)
         fila("Circularidad", numero(crit["circularidad"]) if crit else None)
         fila("Dice de la segmentación", numero(res["dice"], 3) if res["dice"] is not None else None)
 
@@ -1029,6 +1123,9 @@ class Aplicacion(tk.Tk):
             notas.append("Colores: " + (", ".join(NOMBRES_COLOR[k] for k in crit["colores"]) or "—") + ".")
         if res["atributo_d"]:
             notas.append(f"Estructuras detectadas: {res['atributo_d']}; umbrales ajustados en entrenamiento.")
+        if res["modelos"]:
+            notas.append("SVM y Random Forest: entrenados con las 140 de entrenamiento; el umbral es el de Youden "
+                         "con predicciones fuera de la partición (M8).")
         if res["tds"] is not None:
             notas.append(f"El cartel usa los umbrales clínicos de la regla. Las filas «¿Sospechosa?» usan los "
                          f"umbrales de Youden elegidos en entrenamiento (M7); el TDS extendido suma "
@@ -1065,6 +1162,93 @@ class Aplicacion(tk.Tk):
             self._dibujar_colores(ejes[2], res["colores"])
         else:
             ejes[2].set_axis_off()
+        grafico.lienzo.draw_idle()
+
+    def _recortar(self, ax, m, margen=10):
+        """Ajusta los límites del eje a la caja de la máscara.
+
+        Entra: ax, m (máscara bool), margen en píxeles
+        Sale : nada
+        """
+        filas, columnas = np.nonzero(m)
+        ax.set_xlim(columnas.min() - margen, columnas.max() + margen)
+        ax.set_ylim(filas.max() + margen, filas.min() - margen)
+
+    def _dibujar_pigmento(self):
+        """Dibuja lo nuevo del frente B: mapa de ΔE, centroides, superpíxeles y distancia del centroide al contorno.
+
+        Entra: nada; lee self.res
+        Sale : nada
+        """
+        from skimage.segmentation import mark_boundaries
+        grafico = self.g_pigmento
+        res = self.res
+        if res is None or res["mascara"] is None or res["pigmento"] is None:
+            grafico.mensaje("Procesá una imagen para ver la asimetría del pigmento y la forma del borde." if res is None
+                            else "No se pudo calcular: el registro dice qué falló.")
+            return
+        grafico.limpiar()
+        p, m, img = PALETA, res["mascara"], res["mejorada"]
+        ejes = grafico.figura.subplots(2, 2)
+        pig = res["pigmento"]
+
+        # 1. ΔE entre cada píxel y su reflejo, en el eje más asimétrico en color
+        eje = "mayor" if pig["delta_e_mayor"] >= pig["delta_e_menor"] else "menor"
+        ax = ejes[0, 0]
+        graficos.mostrar(ax, img)
+        imagen = ax.imshow(criterios_abc.mapa_delta_e(img, m, eje), cmap="magma", vmin=0,
+                           vmax=max(3 * criterios_abc.UMBRAL_COLOR_A, 1))
+        graficos.contorno(ax, m)
+        self._recortar(ax, m)
+        barra = grafico.figura.colorbar(imagen, ax=ax, fraction=0.04)
+        barra.ax.tick_params(colors=p["texto2"])
+        barra.outline.set_visible(False)
+        self._titulo_eje(ax, f"Color vs. su reflejo (eje {eje}): ΔE {numero(pig[f'delta_e_{eje}'], 1)}\n"
+                             f"umbral {numero(criterios_abc.UMBRAL_COLOR_A, 1)} · A con pigmento = {pig['A_con_pigmento']}")
+
+        # 2. Centroide de la forma y del pigmento
+        ax = ejes[0, 1]
+        forma, pigmento = criterios_abc.centroide_del_pigmento(img, m)
+        graficos.mostrar(ax, img)
+        graficos.contorno(ax, m)
+        ax.plot(forma[1], forma[0], "o", color="cyan", markersize=8, label="centroide de la forma")
+        ax.plot(pigmento[1], pigmento[0], "x", color=p["series"][1], markersize=10, mew=3, label="centroide del pigmento")
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0), ncol=2, fontsize=8, frameon=False, labelcolor=p["texto2"])
+        self._recortar(ax, m)
+        self._titulo_eje(ax, f"Centro del pigmento corrido\n{numero(pig['corrimiento_centroide'], 3)} radios")
+
+        # 3. Superpíxeles maskSLIC
+        ax = ejes[1, 0]
+        if res["etiquetas_sp"] is not None and res["superpixeles"] is not None:
+            graficos.mostrar(ax, mark_boundaries(np.clip(img, 0, 1), res["etiquetas_sp"], color=(1, 1, 0)))
+            self._recortar(ax, m)
+            sp = res["superpixeles"]
+            self._titulo_eje(ax, f"maskSLIC: {sp['n_superpixeles']} superpíxeles\n"
+                                 f"{sp['n_distintos']} colores · variación ΔE {numero(sp['variacion_color'], 1)}")
+        else:
+            ax.set_axis_off()
+
+        # 4. Distancia del centroide al contorno y su parte de baja frecuencia
+        ax = ejes[1, 1]
+        if res["forma"] is not None:
+            _, distancia = criterios_abc.distancia_al_centroide(m)
+            recorrido = np.linspace(0, 1, len(distancia), endpoint=False)
+            ax.set_facecolor(p["superficie"])
+            ax.plot(recorrido, distancia, color=p["series"][0], label="distancia al centroide (px)")
+            ax.plot(recorrido, criterios_abc.reconstruir_distancia(distancia, 2), color=p["series"][1],
+                    label="forma general (k ≤ 2)")
+            ax.set_xticks([])
+            ax.set_xlabel("recorrido del contorno", color=p["texto2"])
+            ax.tick_params(colors=p["texto2"])
+            ax.spines[["top", "right"]].set_visible(False)
+            ax.spines[["left", "bottom"]].set_color(p["borde"])
+            ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, fontsize=8, frameon=False,
+                      labelcolor=p["texto2"])
+            f = res["forma"]
+            self._titulo_eje(ax, f"Solidez {numero(f['solidez'])} · fractal {numero(f['dimension_fractal'])}\n"
+                                 f"irregularidad (Fourier) {numero(f['fourier_irregularidad'], 3)}")
+        else:
+            ax.set_axis_off()
         grafico.lienzo.draw_idle()
 
     def _dibujar_ejes(self, ax, f_mayor, f_menor, angulo):
