@@ -180,7 +180,7 @@ UMBRAL_TOPHAT_BAJO = 0.08      # contraste (gris en [0, 1]) para que un píxel p
 UMBRAL_TOPHAT_ALTO = 0.15      # ...si está conectado con píxeles que superan este otro (histéresis)
 UMBRAL_CRESTAS = 0.02          # respuesta mínima de Frangi: el píxel tiene que estar sobre algo alargado
 AREA_MIN_CANDIDATO = 30        # px. Manchitas más chicas que esto no pueden ser un pelo
-LARGO_MIN_TRAMO = 20           # px. Largo mínimo de un tramo de esqueleto entre dos cruces para ser pelo
+LARGO_MIN_TRAMO = 30           # px. Largo mínimo de un tramo de esqueleto entre dos cruces para ser pelo
                                # (los tramos de la red de pigmento miden lo que una celda, ~10-20 px)
 CONTRASTE_TRAMO = 0.20         # un tramo más corto también es pelo si su top-hat medio supera esto:
 LARGO_MIN_CONTRASTADO = 8      # px  ...y mide al menos esto. Los pelos son mucho más oscuros que las
@@ -188,7 +188,7 @@ LARGO_MIN_CONTRASTADO = 8      # px  ...y mide al menos esto. Los pelos son much
                                # reconocen por el contraste
 EXTENSION_TRAMO = 10           # px. Cuánto se extiende cada tramo largo por el esqueleto para recuperar
                                # los cruces entre pelos, que se cortan al separar los tramos
-EJE_MIN_PEDAZO = 80            # px. Al final, cada pedazo de pelo tiene que medir al menos esto en su
+EJE_MIN_PEDAZO = 60            # px. Al final, cada pedazo de pelo tiene que medir al menos esto en su
                                # eje mayor: descarta manchitas sueltas de red muy oscura
 MARGEN_VINETA = 6              # px. Se ignora esta franja junto al borde de la viñeta (el borde de la
                                # lente es un arco oscuro y fino que el filtro confunde con un pelo)
@@ -467,7 +467,7 @@ def imagen_para_segmentar(img_mejorada):
 
 MARGEN_CONTACTO = 10           # px. Zona donde un pelo "toca la lesión": la lesión dilatada 10 px
                                # (el mismo criterio que la etiqueta manual: cruza la lesión o su borde)
-PIXELES_MIN_CON_PELOS = 150    # px de pelo en esa zona para decir que la imagen "tiene pelos"
+PIXELES_MIN_CON_PELOS = 25     # px de pelo en esa zona para decir que la imagen "tiene pelos"
                                # (sólo para comparar el detector con la etiqueta; cuaderno, sección 2)
 
 
@@ -610,4 +610,112 @@ def correr_relleno_controlado(pares, procesos=3):
     import pandas as pd
     with mp.get_context("spawn").Pool(procesos) as pool:
         filas = pool.map(_relleno_controlado_una, pares, chunksize=1)
+    return pd.DataFrame(filas)
+
+
+# ---- Experimento descartado: sumar aperturas con segmentos de recta (cuaderno, sección 2) ----
+# Pregunta: los pelos que cruzan la lesión se pegan a la red y el esqueleto los corta en tramos
+# cortos, así que se escapan. ¿Se recuperan buscando rectas largas en el top-hat?
+# Apertura con un segmento de largo L: sobrevive lo que contiene un segmento de L px en esa
+# dirección. El máximo sobre 12 orientaciones deja las líneas rectas largas (pelos) y apaga la
+# malla de la red, cuyas líneas son más cortas que L. Lo que sobrevive se umbraliza con
+# histéresis, se filtra por eje mayor y se SUMA a lo que ya marca el detector.
+
+RECTAS_LARGOS = (31, 41, 51)                      # px, largo del segmento
+RECTAS_UMBRALES = ((0.04, 0.10), (0.04, 0.15), (0.04, 0.20), (0.06, 0.10), (0.06, 0.15),
+                   (0.06, 0.20), (0.08, 0.10), (0.08, 0.15), (0.08, 0.20))   # (bajo, alto)
+RECTAS_EJES = (40, 80)                            # px, eje mayor mínimo de cada pedazo nuevo
+
+
+def _segmento(largo, angulo):
+    """Elemento estructurante: un segmento de recta de `largo` px con ese ángulo (grados)."""
+    k = np.zeros((largo, largo), np.uint8)
+    c = largo // 2
+    dx, dy = np.cos(np.radians(angulo)), np.sin(np.radians(angulo))
+    cv2.line(k, (int(round(c - dx * c)), int(round(c - dy * c))),
+             (int(round(c + dx * c)), int(round(c + dy * c))), 1, 1)
+    return k
+
+
+def apertura_lineal(tophat, largo, orientaciones=12):
+    """Máximo, sobre `orientaciones` direcciones, de la apertura del top-hat con un segmento."""
+    t = tophat.astype(np.float32)
+    return np.max([cv2.morphologyEx(t, cv2.MORPH_OPEN, _segmento(largo, a))
+                   for a in np.arange(0, 180, 180 / orientaciones)], axis=0)
+
+
+def pelos_rectas_extra(r, largo, bajo, alto, eje_min):
+    """Pelos NUEVOS que agregan las rectas largas, a partir de respuestas_pelos()."""
+    h = filters.apply_hysteresis_threshold(apertura_lineal(r["tophat"], largo), bajo, alto) & r["valida"]
+    etiquetas = measure.label(h)
+    conservar = np.zeros(etiquetas.max() + 1, bool)
+    for p in measure.regionprops(etiquetas):
+        conservar[p.label] = p.axis_major_length >= eje_min
+    return ndi.binary_dilation(conservar[etiquetas], iterations=1)
+
+
+def _variantes_rectas():
+    return {f"L{L}_b{b}_a{a}_e{e}": (L, b, a, e) for L in RECTAS_LARGOS
+            for (b, a) in RECTAS_UMBRALES for e in RECTAS_EJES}
+
+
+def _rectas_una_imagen(nombre):
+    """Mide el detector actual y cada variante con rectas en una imagen: zona, lesión y píxeles."""
+    from modulos.m0_carga_de_datos import carga_de_datos as cd
+    caso = cd.cargar_caso(nombre)
+    les = caso.mascara_ref
+    r = respuestas_pelos(caso.imagen)
+    base = pelos_desde_respuestas(r)["pelos"]
+    verdad = cd.cargar_mascara_pelos(nombre)
+    filas = []
+
+    def medir(det, clave):
+        f = {"nombre": nombre, "variante": clave, **medidas_pelos_lesion(det, les)}
+        if verdad is not None:          # píxel a píxel, con 2 px de tolerancia
+            dd, vd = ndi.binary_dilation(det, iterations=2), ndi.binary_dilation(verdad, iterations=2)
+            f.update(verdad_lesion=int((verdad & les).sum()), acierto_lesion=int((dd & verdad & les).sum()),
+                     verdad_piel=int((verdad & ~les).sum()), acierto_piel=int((dd & verdad & ~les).sum()),
+                     marcado=int(det.sum()), marcado_ok=int((det & vd).sum()))
+        filas.append(f)
+
+    medir(base, "actual")
+    for clave, (L, b, a, e) in _variantes_rectas().items():
+        medir(base | pelos_rectas_extra(r, L, b, a, e), clave)
+    return filas
+
+
+def correr_grilla_rectas(nombres, procesos=3):
+    """Corre _rectas_una_imagen() en paralelo. Sale: DataFrame largo (nombre, variante, medidas)."""
+    import multiprocessing as mp
+    import pandas as pd
+    with mp.get_context("spawn").Pool(procesos) as pool:
+        partes = pool.map(_rectas_una_imagen, nombres, chunksize=1)
+    return pd.DataFrame([f for parte in partes for f in parte])
+
+
+def _dice_rectas_una(argumentos):
+    """Dice de la segmentación con el mejoramiento final, con y sin la variante de rectas."""
+    nombre, (L, b, a, e) = argumentos
+    from modulos.m0_carga_de_datos import carga_de_datos as cd
+    from modulos.m3_segmentacion import segmentacion as seg
+    caso = cd.cargar_caso(nombre)
+    img = caso.imagen
+    valida = mascara_vineta(img)
+    r = respuestas_pelos(img, valida)
+    base = pelos_desde_respuestas(r)["pelos"] & valida
+    reflejos = detectar_reflejos(img, valida)
+
+    def dice(pelos):
+        return seg.dice(seg.segmentar(imagen_para_segmentar(rellenar(img, pelos | reflejos, RELLENO_ELEGIDO)), valida),
+                        caso.mascara_ref)
+    return {"nombre": nombre, "dice_actual": dice(base),
+            "dice_rectas": dice(base | pelos_rectas_extra(r, L, b, a, e))}
+
+
+def correr_dice_rectas(nombres, variante, procesos=3):
+    """variante: (largo, bajo, alto, eje_min). Sale: DataFrame con una fila por imagen."""
+    import multiprocessing as mp
+    import pandas as pd
+    with mp.get_context("spawn").Pool(procesos) as pool:
+        filas = pool.map(_dice_rectas_una, [(n, variante) for n in nombres], chunksize=1)
     return pd.DataFrame(filas)

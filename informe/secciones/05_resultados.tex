@@ -4,9 +4,9 @@
 
 \subsection{Mejoramiento}
 \frente{A}
-\pendiente{Todos los números de este apartado son de entrenamiento y usan la etiqueta de pelos sin revisar (la sugerencia del modelo de visión). Se rehacen cuando esté la revisión manual, y la hipótesis 1 se informa con prueba.}
+\pendiente{Los números de este apartado son de entrenamiento; la hipótesis 1 se informa con prueba.}
 
-Frente a la etiqueta de pelos, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,81 y una especificidad de 0,88 (índice de Youden 0,69), y el cierre de la primera etapa, con 0,85 y 0,30 (0,15). El cierre encuentra los pelos, pero también marca como pelo la red de pigmento: en las imágenes sin pelos ocupa en promedio el 10\,\% de la lesión y más del 10\,\% en 24 de 93 imágenes, mientras que el detector por crestas no pasa del 1\,\% en ninguna (figura~\ref{fig:a2}).
+Según la etiqueta manual, 123 de las 200 imágenes tienen pelos sobre la lesión o tocando su borde (82 de entrenamiento y 41 de prueba). Frente a esa etiqueta, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,65 y una especificidad de 0,86 (índice de Youden 0,51), y el cierre de la primera etapa, con 0,84 y 0,31 (0,15). Como el Youden de 0,51 se mide con las mismas imágenes con que se eligieron los parámetros, se repitió la elección con validación cruzada estratificada de 5 particiones: en las imágenes que quedaron afuera el Youden es 0,39 $\pm$ 0,19, y en las cinco particiones ganan cuatro combinaciones distintas, casi todas con el umbral alto de 0,15, así que los valores exactos de los parámetros importan poco. El cierre encuentra los pelos, pero también marca como pelo la red de pigmento: en las imágenes sin pelos ocupa más del 10\,\% de la lesión en 13 de 58 y hasta el 77,6\,\% en una, mientras que el detector por crestas no pasa del 1,7\,\% en ninguna (figura~\ref{fig:a2}). Contra los pelos pintados a mano en 31 imágenes, el detector encuentra el 22\,\% del pelo que está sobre la lesión y el 41\,\% del que está sobre la piel, y la mitad de lo que marca es pelo (precisión 0,48, contra 0,22 del cierre). Se le escapan sobre todo los pelos finos y los que cruzan la lesión, donde se pegan a la red y el esqueleto los corta en tramos cortos. Sumarle una apertura con segmentos de recta de 51\,px en 12 orientaciones, que recupera los pelos rectos y largos, sube lo detectado sobre la lesión al 33\,\%, pero vuelve a marcar red (hasta el 21,9\,\% de la lesión en una imagen sin pelos) y no cambia el Dice (0,912 sin rectas y 0,913 con rectas en las imágenes con pelos, $p = 0{,}37$), así que se descartó.
 
 \begin{figure}[h]
   \centering
@@ -15,7 +15,7 @@ Frente a la etiqueta de pelos, el detector por crestas decide si una imagen tien
   \label{fig:a2}
 \end{figure}
 
-Para el relleno se usó Navier-Stokes. En el experimento con la verdad conocida (90 imágenes sin pelos con una máscara de pelos pegada) tuvo el menor error de color, con un $\Delta E$ medio de 2,88, contra 2,99 de Telea, 2,98 del biharmónico y 4,35 de la interpolación bicúbica; la diferencia con Telea es chica pero se repite imagen por imagen (Wilcoxon, $p<10^{-15}$). En la segmentación de las 47 imágenes con pelos, los cuatro métodos dieron el mismo Dice medio (0,911 a 0,912). Rellenar los reflejos y suavizar con cualquiera de los tres filtros tampoco cambió el Dice en más de 0,005 en ninguna imagen, porque la segmentación ya suaviza el canal azul con un gaussiano; por eso no se suaviza, y los reflejos se rellenan sólo para que no cuenten como color blanco.
+Para el relleno se usó Navier-Stokes. En el experimento con la verdad conocida (49 imágenes sin pelos con una máscara de pelos pegada) tuvo el menor error de color, con un $\Delta E$ medio de 2,95, contra 3,08 de Telea, 3,04 del biharmónico y 4,45 de la interpolación bicúbica, y fue el mejor en 28 de las 49 imágenes; la diferencia con Telea es chica pero se repite imagen por imagen (Wilcoxon, $p<10^{-12}$). En la segmentación de las 82 imágenes con pelos, los cuatro métodos dieron el mismo Dice medio (0,912). Rellenar los reflejos y suavizar con cualquiera de los tres filtros tampoco cambió el Dice en más de 0,003 en ninguna imagen, porque la segmentación ya suaviza el canal azul con un gaussiano; por eso no se suaviza, y los reflejos se rellenan sólo para que no cuenten como color blanco.
 
 \begin{table}[h]
   \centering\footnotesize
@@ -23,15 +23,15 @@ Para el relleno se usó Navier-Stokes. En el experimento con la verdad conocida 
     \toprule
     Imágenes de entrenamiento & $n$ & Sin quitar pelos & Cierre & Crestas & Wilcoxon (crestas vs.\ cierre) \\
     \midrule
-    Con pelos & 47 & 0,904 & 0,910 & 0,912 & $p = 0{,}47$ (una cola) \\
-    Sin pelos & 93 & 0,918 & 0,908 & 0,918 & $p = 0{,}023$ (dos colas) \\
+    Con pelos & 82 & 0,907 & 0,909 & 0,912 & $p = 0{,}12$ (una cola) \\
+    Sin pelos & 58 & 0,921 & 0,908 & 0,921 & $p = 0{,}069$ (dos colas) \\
     \bottomrule
   \end{tabular}
   \caption{Dice medio de la segmentación según cómo se quitan los pelos (ensayo de la hipótesis 1 con entrenamiento).}
   \label{tab:h1}
 \end{table}
 
-En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detector por crestas no mejora la segmentación de las imágenes con pelos respecto del cierre, pero, a diferencia del cierre, no la empeora en las imágenes sin pelos, donde el cierre borra red de pigmento y baja el Dice de 0,918 a 0,908. Los pelos de PH2 rara vez hacen fallar la segmentación, ya que con pelos el Dice es 0,904 aun sin quitarlos. \pendiente{Hipótesis 1 con las 60 imágenes de prueba y sensibilidad y especificidad del detector en prueba.}
+En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detector por crestas mejora el Dice de las imágenes con pelos en 21 imágenes y lo empeora en 12 respecto del cierre, y en las imágenes sin pelos, donde el cierre borra red de pigmento y baja el Dice de 0,921 a 0,908, lo deja igual que sin hacer nada (mejora en 14 y empeora en 2). Ninguna de las dos diferencias llega a ser significativa. Los pelos de PH2 rara vez hacen fallar la segmentación, ya que con pelos el Dice es 0,907 aun sin quitarlos. \pendiente{Hipótesis 1 con las 60 imágenes de prueba y sensibilidad y especificidad del detector en prueba.}
 
 \subsection{Segmentación y criterios}
 \frente{B}

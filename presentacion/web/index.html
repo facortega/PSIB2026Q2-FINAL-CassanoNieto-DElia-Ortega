@@ -451,7 +451,7 @@
     </div>
     <div class="tira">
       <figure><img data-base="red_0" src="img/red_0_original.jpg" alt="IMD331"><figcaption>IMD331 · sin pelos sobre la lesión · <b data-dato="77,6 % · 0,0 %">contorno de la lesión en celeste</b></figcaption></figure>
-      <figure><img data-base="red_1" src="img/red_1_original.jpg" alt="IMD423"><figcaption>IMD423 · sin pelos sobre la lesión · <b data-dato="55,7 % · 0,5 %">contorno de la lesión en celeste</b></figcaption></figure>
+      <figure><img data-base="red_1" src="img/red_1_original.jpg" alt="IMD423"><figcaption>IMD423 · sin pelos sobre la lesión · <b data-dato="55,7 % · 1,7 %">contorno de la lesión en celeste</b></figcaption></figure>
       <figure><img data-base="red_2" src="img/red_2_original.jpg" alt="IMD085"><figcaption>IMD085 · sin pelos sobre la lesión · <b data-dato="55,2 % · 0,0 %">contorno de la lesión en celeste</b></figcaption></figure>
     </div>
     <div class="notas">Son tres imágenes sin pelos sobre la lesión (IMD085 tiene pelos en la piel, afuera). Tecla 2: el método de la cursada (un cierre morfológico) marca en amarillo más de la mitad de la lesión como pelo, porque la red de pigmento también es oscura y fina; después la rellena y borra una estructura que importa para el diagnóstico. Tecla 3: el método nuevo casi no marca nada. Ahora, la teoría que hay detrás.</div>
@@ -504,7 +504,7 @@
           <li><b>1 · Top-hat negro</b>Lo oscuro y angosto: pelos y también la red.</li>
           <li><b>2 · Frangi</b>Lo que tiene forma de línea.</li>
           <li><b>3 · Umbral con histéresis</b>Dos umbrales: un píxel débil entra sólo si toca uno fuerte. Así el pelo sigue entero aunque se aclare sobre la lesión. Todavía entra la red.</li>
-          <li><b>4 · Esqueleto cortado en los cruces</b>La red es una malla: se deshace en tramos cortos (gris). Un pelo es una línea larga: tramos largos (amarillo), de 20 px o más.</li>
+          <li><b>4 · Esqueleto cortado en los cruces</b>La red es una malla: se deshace en tramos cortos (gris). Un pelo es una línea larga: tramos largos (amarillo), de 30 px o más.</li>
           <li><b>5 · Pelos</b>Se recupera el ancho de cada tramo largo y se descartan los pedazos chicos.</li>
         </ol>
       </div>
@@ -514,7 +514,7 @@
 
   <!-- A · Elegir parámetros -->
   <section class="diapo" data-seccion="a">
-    <span class="provisorio">Entrenamiento · etiqueta provisoria</span>
+    <span class="provisorio">Entrenamiento</span>
     <div class="rotulo">Elegir los parámetros</div>
     <h2>Los umbrales se eligieron comparando contra una etiqueta hecha a mano</h2>
     <div class="cuerpo">
@@ -525,13 +525,14 @@
       </div>
       <div class="col centro" style="flex:1">
         <div class="numeros">
-          <div class="numero nuevo"><div class="valor">0,69</div><div class="etiqueta">Youden, método nuevo<br>sens. 0,81 · esp. 0,88</div></div>
-          <div class="numero viejo"><div class="valor">0,15</div><div class="etiqueta">Youden, cursada<br>sens. 0,85 · esp. 0,30</div></div>
+          <div class="numero nuevo"><div class="valor">0,51</div><div class="etiqueta">Youden, método nuevo<br>sens. 0,65 · esp. 0,86</div></div>
+          <div class="numero viejo"><div class="valor">0,15</div><div class="etiqueta">Youden, cursada<br>sens. 0,84 · esp. 0,31</div></div>
         </div>
-        <p class="nota-chica">En imágenes sin pelos, la cursada marcaba como pelo el 10 % de la lesión; el método nuevo, el 0,06 %.</p>
+        <p class="nota-chica">Con validación cruzada (elegir con 4/5, medir en el 1/5 restante), el método nuevo da 0,39 ± 0,19: es lo que cabe esperar en imágenes nuevas.</p>
+        <p class="nota-chica" style="margin-top:8px">En imágenes sin pelos, la cursada marcaba más del 10 % de la lesión como pelo en 13 de 58; el método nuevo, nunca más del 1,7 %.</p>
       </div>
     </div>
-    <div class="notas">Para saber si un detector funciona hay que compararlo contra algo. PH2 no dice qué imágenes tienen pelos, así que lo etiquetamos a mano entre los tres. El método de la cursada detectaba los pelos, pero también veía pelos en 7 de cada 10 imágenes que no tenían. Estos números se rehacen con la etiqueta revisada.</div>
+    <div class="notas">Para saber si un detector funciona hay que compararlo contra algo. PH2 no dice qué imágenes tienen pelos, así que lo etiquetamos a mano entre los tres. El método de la cursada detectaba los pelos, pero también veía pelos en 7 de cada 10 imágenes que no tenían. La etiqueta la revisamos a mano los tres, con el mismo criterio. La validación cruzada muestra que la combinación exacta importa poco: en las 5 vueltas ganan 4 combinaciones distintas, casi todas con el umbral alto de 0,15.</div>
   </section>
 
   <!-- A · Relleno -->
@@ -549,10 +550,10 @@
       <div class="col centro" style="flex:1">
         <p style="font-size:21px">Los cuatro métodos completan el hueco <strong>desde su borde hacia adentro</strong>. Para medir el error, pegamos huecos con forma de pelo en imágenes sin pelos y comparamos con el original.</p>
         <div class="metodos" style="margin-top:14px">
-          <div class="metodo elegido"><img src="img/relleno_navier_stokes.jpg" alt=""><div class="nombre"><span>Navier-Stokes</span><span class="de">ΔE 2,88</span></div></div>
-          <div class="metodo"><img src="img/relleno_telea.jpg" alt=""><div class="nombre"><span>Telea</span><span class="de">ΔE 2,99</span></div></div>
-          <div class="metodo"><img src="img/relleno_biharmonico.jpg" alt=""><div class="nombre"><span>Biharmónico</span><span class="de">ΔE 2,98</span></div></div>
-          <div class="metodo"><img src="img/relleno_bicubico.jpg" alt=""><div class="nombre"><span>Bicúbico</span><span class="de">ΔE 4,35</span></div></div>
+          <div class="metodo elegido"><img src="img/relleno_navier_stokes.jpg" alt=""><div class="nombre"><span>Navier-Stokes</span><span class="de">ΔE 2,95</span></div></div>
+          <div class="metodo"><img src="img/relleno_telea.jpg" alt=""><div class="nombre"><span>Telea</span><span class="de">ΔE 3,08</span></div></div>
+          <div class="metodo"><img src="img/relleno_biharmonico.jpg" alt=""><div class="nombre"><span>Biharmónico</span><span class="de">ΔE 3,04</span></div></div>
+          <div class="metodo"><img src="img/relleno_bicubico.jpg" alt=""><div class="nombre"><span>Bicúbico</span><span class="de">ΔE 4,45</span></div></div>
         </div>
         <p class="nota-chica" style="margin-top:12px">ΔE: diferencia de color como la ve el ojo (menos de 2,3 casi no se nota).</p>
       </div>
@@ -575,7 +576,7 @@
       <div class="col centro" style="flex:1">
         <p><strong>Reflejos:</strong> top-hat <em>blanco</em> (lo claro y chico), con brillo alto y poco color. Umbrales estrictos para no borrar estructuras blancas de la lesión.</p>
         <p><strong>Suavizado:</strong> probamos tres filtros que preservan bordes: bilateral, non-local means y variación total.</p>
-        <div class="idea">Ninguno cambia la segmentación: la diferencia de Dice no supera 0,005 en ninguna imagen. No se usa.</div>
+        <div class="idea">Ninguno cambia la segmentación: la diferencia de Dice no supera 0,003 en ninguna imagen. No se usa.</div>
       </div>
     </div>
     <div class="notas">El top-hat blanco es el espejo del negro: resalta lo claro y chico. Los reflejos se rellenan igual, para que no cuenten como color blanco cuando el frente B mide los colores. El suavizado no se usa: la segmentación ya suaviza la imagen por su cuenta.</div>
@@ -589,35 +590,37 @@
     <p class="hipotesis">Hipótesis: con pelos, mejora la segmentación respecto del método de la cursada; sin pelos, no la empeora.</p>
     <div class="dos">
       <div class="caso">
-        <h3>Imágenes con pelos · 47</h3>
-        <div class="fila">Dice, método de la cursada <b>0,910</b></div>
+        <h3>Imágenes con pelos · 82</h3>
+        <div class="fila">Dice, método de la cursada <b>0,909</b></div>
         <div class="fila">Dice, método nuevo <b>0,912</b></div>
-        <div class="fila">Wilcoxon <b>p = 0,47</b></div>
-        <p class="veredicto mal">No mejora</p>
+        <div class="fila">Mejoran / empeoran <b>21 / 12</b></div>
+        <div class="fila">Wilcoxon <b>p = 0,12</b></div>
+        <p class="veredicto mal">Mejora poco, no significativo</p>
       </div>
       <div class="caso">
-        <h3>Imágenes sin pelos · 93</h3>
-        <div class="fila">Dice, sin quitar nada <b>0,918</b></div>
+        <h3>Imágenes sin pelos · 58</h3>
+        <div class="fila">Dice, sin quitar nada <b>0,921</b></div>
         <div class="fila">Dice, método de la cursada <b>0,908</b></div>
-        <div class="fila">Dice, método nuevo <b>0,918</b></div>
-        <p class="veredicto bien">Deja de empeorar (p = 0,023)</p>
+        <div class="fila">Dice, método nuevo <b>0,921</b></div>
+        <div class="fila">Mejoran / empeoran <b>14 / 2</b></div>
+        <p class="veredicto bien">Deja de empeorar (p = 0,069)</p>
       </div>
     </div>
     <p class="nota-chica">Dice: cuánto se superponen la segmentación y el borde del dermatólogo (1 = igual). Wilcoxon: compara la misma imagen con los dos métodos.</p>
-    <div class="notas">Comparo imagen por imagen, por eso uso Wilcoxon de rangos con signo, que además no supone normalidad. Con pelos no hay mejora; sin pelos, el método de la cursada bajaba el Dice porque borraba red, y el nuevo no. El resultado del informe es el de prueba, que se corre una sola vez.</div>
+    <div class="notas">Comparo imagen por imagen, por eso uso Wilcoxon de rangos con signo, que además no supone normalidad. Con pelos mejora en más imágenes de las que empeora, pero poco y sin significancia. Sin pelos, el método de la cursada bajaba el Dice porque borraba red, y el nuevo no: 14 imágenes mejoran y sólo 2 empeoran, aunque el p queda en 0,069. El resultado del informe es el de prueba, que se corre una sola vez.</div>
   </section>
 
   <!-- A · Píxel a píxel -->
   <section class="diapo" data-seccion="a">
-    <span class="provisorio">10 de 30 máscaras</span>
+    <span class="provisorio">Entrenamiento · 31 máscaras</span>
     <div class="rotulo">Resultado · Píxel a píxel</div>
     <h2>Se escapan pelos sobre la lesión, pero detectarlos no cambia la segmentación</h2>
     <div class="cuerpo">
       <figure class="col" style="flex:1.3; padding-bottom: 6px"><img src="img/rectas_imd372.jpg" alt="Pelos detectados en IMD372 con y sin aperturas lineales"><figcaption><span class="y">amarillo</span>: método nuevo · <span style="color:var(--frio)">celeste</span>: lo que agrega buscar rectas largas</figcaption></figure>
       <div class="col centro" style="flex:1">
-        <p>Contra pelos <strong>pintados a mano</strong>, el método detecta el 15 % del pelo sobre la lesión y el 29 % sobre la piel. Se le escapan sobre todo los pelos finos y claros.</p>
+        <p>Contra pelos <strong>pintados a mano</strong>, el método detecta el 22 % del pelo sobre la lesión y el 41 % sobre la piel, y la mitad de lo que marca es pelo (la cursada: 22 %). Se le escapan sobre todo los pelos finos y los que cruzan la red.</p>
         <p>Probamos sumar una <strong>apertura con segmentos de recta</strong>, que recupera pelos pegados a la red.</p>
-        <div class="idea">Detecta más pelo (15 % → 19 %), pero el Dice queda igual (0,914 → 0,915, p = 0,39) y vuelve a marcar algo de red. Se descartó.</div>
+        <div class="idea">Detecta más pelo sobre la lesión (22 % → 33 %), pero el Dice queda igual (0,912 → 0,913, p = 0,37) y vuelve a marcar red. Se descartó.</div>
       </div>
     </div>
     <div class="notas">La pregunta obvia: si se escapan pelos sobre la lesión, ¿por qué no detectarlos mejor? Lo probamos. Buscando rectas largas se recuperan pelos que tocan la red, pero la segmentación no cambia. Conclusión del frente A: en PH2 los pelos casi nunca hacen fallar la segmentación; lo que importaba era no dañar las imágenes sin pelos. Paso al frente B, que toma esta imagen para encontrar el borde.</div>
@@ -633,69 +636,83 @@
 
   <!-- B · Segmentación -->
   <section class="diapo" data-seccion="b">
+    <span class="provisorio">Entrenamiento</span>
     <div class="rotulo">Segmentación</div>
-    <h2>Dos métodos para encontrar el borde, sobre el canal azul</h2>
-    <div class="tarjetas c2" style="margin-top:30px">
-      <div class="tt"><h3>Crecimiento de regiones <small>cursada</small></h3><p>Arranca del píxel más oscuro del centro y agrega vecinos mientras no superen un límite de brillo a mitad de camino entre lesión y piel.</p></div>
-      <div class="tt nuevo"><h3>Random Walker <small>nuevo</small></h3><p>Cada píxel va a la semilla (lesión o piel) a la que es más probable que llegue un caminante que se mueve al azar, con pasos difíciles a través de los bordes.</p></div>
+    <h2>Random Walker no supera al crecimiento de regiones</h2>
+    <div class="cuerpo">
+      <div class="col centro" style="flex:0.85">
+        <div class="tarjetas">
+          <div class="tt"><h3>Crecimiento de regiones <small>cursada</small></h3><p>Arranca del píxel más oscuro del centro y agrega vecinos mientras no pasen un límite de brillo a mitad de camino entre lesión y piel.</p></div>
+          <div class="tt nuevo"><h3>Random Walker <small>nuevo</small></h3><p>Cada píxel va a la semilla (lesión o piel) a la que más probablemente llega un caminante al azar, al que le cuesta cruzar los saltos de brillo.</p></div>
+        </div>
+        <div class="numeros" style="margin-top:20px">
+          <div class="numero nuevo" style="--pelo:var(--frio)"><div class="valor" style="color:var(--frio)">0,908</div><div class="etiqueta">Dice medio, crecimiento de regiones</div></div>
+          <div class="numero viejo"><div class="valor">0,897</div><div class="etiqueta">Dice medio, Random Walker (mejor de la grilla)</div></div>
+        </div>
+      </div>
+      <div class="lamina" style="flex:1.15">
+        <img src="img/grupo/m3_fallas_rw.jpg" alt="Casos donde fallan los dos métodos">
+      </div>
     </div>
-    <div class="lamina" style="flex:1; margin-top:22px">
-      <span class="origen">Figura de la cursada</span>
-      <img src="img/grupo/m3_casos_dificiles.jpg" alt="Casos donde falla el crecimiento de regiones">
-    </div>
-    <p class="nota-chica" style="margin-top:10px">Dónde fallaba el crecimiento de regiones · blanco punteado: dermatólogo · amarillo: algoritmo. Canal azul: la melanina absorbe más el azul, es el que mejor separa lesión y piel (AUC 0,976).</p>
-    <div class="notas">Frente B: completar con los parámetros de Random Walker y cómo se eligen las semillas. Estos son los casos difíciles de la cursada: lesiones de borde difuso o que tocan el borde de la imagen. La pregunta es si Random Walker los resuelve.</div>
+    <div class="notas">Las dos sobre el canal azul, que es el que mejor separa lesión y piel porque la melanina absorbe el azul (AUC 0,976). Grilla de β entre 10 y 2000 y de umbrales de semilla: β casi no influye; Random Walker anda mejor cuando las semillas cubren casi toda la imagen y se parece a un umbral. Con Lab tampoco mejora (0,87). Se mantiene el crecimiento de regiones. A la derecha, las peores: en blanco el dermatólogo, en amarillo crecimiento, en naranja Random Walker. Fallan los dos en las mismas imágenes.</div>
   </section>
 
   <!-- B · Métricas -->
   <section class="diapo" data-seccion="b">
+    <span class="provisorio">Entrenamiento</span>
     <div class="rotulo">Evaluar la segmentación</div>
-    <h2>El Dice dice cuánto se equivoca, pero no dónde ni de qué tipo</h2>
-    <div class="tarjetas c2" style="margin-top:34px">
-      <div class="tt"><h3>Dice</h3><p>Superposición con el borde del dermatólogo. Un solo número para todo el error.</p></div>
-      <div class="tt nuevo"><h3>Sensibilidad y especificidad por píxel</h3><p>Separan quedarse corto (se pierde la periferia, donde están estrías y regresión) de pasarse (entra piel al medir el color).</p></div>
-      <div class="tt nuevo"><h3>Hausdorff al percentil 95</h3><p>Cuántos píxeles se aleja el contorno. No depende del tamaño de la lesión.</p></div>
-      <div class="tt nuevo"><h3>Dice entre métodos</h3><p>Si dos métodos no coinciden entre sí, el borde es ambiguo; si coinciden y fallan, es error del método.</p></div>
+    <h2>Las fallas se quedan cortas, y es un problema de la imagen</h2>
+    <div class="cuerpo">
+      <div class="col centro" style="flex:1">
+        <p>Además del Dice: <strong>sensibilidad por píxel</strong> (¿se queda corta?), <strong>exceso</strong> (¿se pasa a la piel?), <strong>Hausdorff 95</strong> (cuántos píxeles se aleja el borde) y el <strong>Dice entre métodos</strong>.</p>
+        <div class="idea">De las 22 imágenes con Dice &lt; 0,85, en <strong>17 la segmentación se queda corta</strong>: periferia clara o gris azulada, que en el canal azul se confunde con la piel.</div>
+        <div class="idea">En <strong>16 de esas 22</strong> los cuatro métodos coinciden entre sí pero no con el dermatólogo: el borde es ambiguo y ningún método sobre ese canal lo resuelve.</div>
+      </div>
+      <div class="lamina" style="flex:0.85">
+        <img src="img/grupo/m3_dice_entre_metodos.jpg" alt="Dice contra el dermatólogo y acuerdo entre métodos">
+      </div>
     </div>
-    <div class="pendiente" style="margin-top:26px"><b>Pendiente · Frente B</b>Crecimiento de regiones vs. Random Walker con las cuatro métricas en entrenamiento (tabla o boxplots) y cuál se usa.</div>
-    <div class="notas">Frente B: reemplazar el recuadro naranja por los resultados.</div>
+    <div class="notas">Abajo a la derecha del gráfico están las de borde ambiguo: los métodos (crecimiento, Random Walker, watershed y Otsu) se ponen de acuerdo, pero el dermatólogo dibujó otra cosa. Abajo a la izquierda, las imágenes difíciles, donde los métodos discrepan. La especificidad queda siempre cerca de 1 porque la piel es mucho más grande que la lesión; por eso se informa el exceso. Falta: la tabla con prueba.</div>
   </section>
 
   <!-- B · Asimetría -->
   <section class="diapo" data-seccion="b">
+    <span class="provisorio">Entrenamiento</span>
     <div class="rotulo">Criterio A · Hipótesis 4</div>
-    <h2>El dermatólogo mira la forma y también cómo se reparte el pigmento</h2>
-    <div class="lamina" style="flex:1; margin-top:24px">
-      <span class="origen">Figura de la cursada</span>
-      <img src="img/grupo/m4_asimetria_ejemplos.jpg" alt="Ejemplos de asimetría de forma">
+    <h2>Medir también el pigmento acerca la asimetría al dermatólogo</h2>
+    <div class="cuerpo">
+      <div class="lamina" style="flex:1.1">
+        <img src="img/grupo/m4_asimetria_pigmento.jpg" alt="Asimetría del pigmento en una lesión simétrica y una asimétrica">
+      </div>
+      <div class="col centro" style="flex:1">
+        <p>Sobre los dos ejes de la lesión se refleja la imagen y se mide la <strong>diferencia de color</strong> (ΔE) entre cada píxel y su espejo. Un eje es asimétrico si lo es en forma <strong>o</strong> en color (ΔE &gt; 9,5).</p>
+        <div class="numeros" style="margin-top:18px">
+          <div class="numero viejo"><div class="valor">0,44</div><div class="etiqueta">κ de A con el dermatólogo<br>sólo forma</div></div>
+          <div class="numero"><div class="valor" style="color:var(--frio)">0,55</div><div class="etiqueta">κ de A con el dermatólogo<br>forma o color</div></div>
+        </div>
+        <p class="nota-chica">AUC del TDS: 0,83 → 0,86. Con distancia entre histogramas, κ 0,48.</p>
+        <div class="pendiente"><b>Pendiente · Frente B · H4</b>κ en prueba con el intervalo por bootstrap de la diferencia.</div>
+      </div>
     </div>
-    <div class="tarjetas c2" style="margin-top:20px">
-      <div class="tt"><h3>Forma <small>cursada</small></h3><p>Se refleja la máscara sobre sus dos ejes principales: fracción de lesión que queda sin pareja. Asimétrico si supera 0,11.</p></div>
-      <div class="tt nuevo"><h3>Pigmento <small>nuevo</small></h3><p>Sobre los mismos ejes se refleja la imagen: diferencia de color (ΔE), distancia entre histogramas de las mitades y corrimiento del centroide oscuro.</p></div>
-    </div>
-    <div class="pendiente" style="margin-top:18px"><b>Pendiente · Frente B · H4</b>κ de A con el dermatólogo, sólo forma (cursada: 0,38) vs. forma + pigmento, y umbrales elegidos.</div>
-    <div class="notas">El caso de la derecha (IMD312) es la motivación: por forma es simétrica, el dermatólogo le puso 2. La diferencia está en el pigmento. Un eje cuenta como asimétrico si lo es en forma o en color.</div>
+    <div class="notas">Arriba una lesión que el dermatólogo puntuó A = 0: el mapa de ΔE es oscuro. Abajo una con A = 2: una mitad es mucho más oscura que la otra, aunque la forma sea casi simétrica. El color se suaviza con un gaussiano de 4 px porque la red y los glóbulos nunca caen en espejo. El umbral 9,5 se eligió en entrenamiento; entre 8,5 y 10 da casi el mismo κ.</div>
   </section>
 
   <!-- B · Borde y color -->
   <section class="diapo" data-seccion="b">
+    <span class="provisorio">Entrenamiento</span>
     <div class="rotulo">Criterios B y C</div>
-    <h2>Borde, forma del contorno y colores</h2>
-    <div class="cuerpo">
-      <div class="col" style="flex:1">
-        <div class="tarjetas">
-          <div class="tt"><h3>Borde</h3><p>El contorno se divide en 8 sectores; en cada uno, el gradiente de Sobel dice si el pigmento corta de golpe.</p></div>
-          <div class="tt nuevo"><h3>Forma del contorno</h3><p>La circularidad baja tanto si la lesión es alargada como si es irregular. Se suman solidez, dimensión fractal y descriptores de Fourier.</p></div>
-          <div class="tt"><h3>Color</h3><p>Cada píxel va al más cercano de 6 colores de referencia; un color cuenta si ocupa más del 5 %. Alternativa: superpíxeles (maskSLIC).</p></div>
-        </div>
-        <div class="pendiente" style="margin-top:16px"><b>Pendiente · Frente B</b>Separación por grupo de los descriptores de forma y superpíxeles; sensibilidad a los umbrales de 5 % y 0,11.</div>
+    <h2>La forma del borde separa por irregularidad, no por alargamiento</h2>
+    <div class="cuerpo" style="flex-direction:column; gap:20px">
+      <div class="lamina" style="flex:1">
+        <img src="img/grupo/m4_forma_borde.jpg" alt="Medidas de forma por diagnóstico">
       </div>
-      <div class="lamina" style="flex:1.05">
-        <span class="origen">Figura de la cursada</span>
-        <img src="img/grupo/m4_mapa_colores.jpg" alt="Mapa de colores de tres lesiones">
+      <div class="tarjetas c3">
+        <div class="tt nuevo"><h3>Forma del contorno</h3><p>Circularidad, solidez, dimensión fractal y Fourier separan a las sospechosas con AUC de 0,65 a 0,74.</p></div>
+        <div class="tt nuevo"><h3>Superpíxeles</h3><p>Contar grupos de color con maskSLIC ordena las lesiones como el dermatólogo mejor que C (Spearman 0,46 contra 0,33).</p></div>
+        <div class="tt"><h3>Umbrales</h3><p>El 5 % de cada color casi no importa (AUC del TDS 0,80 a 0,84). El de asimetría sí: κ máximo justo en 0,11.</p></div>
       </div>
     </div>
-    <div class="notas">Cerrar con el pase al frente C: con el borde y estos criterios se tiene A, B y C; falta D y la textura, que se miden adentro de la misma máscara.</div>
+    <div class="notas">La circularidad baja tanto si la lesión es alargada como si su borde es irregular. Fourier separa las dos cosas: el coeficiente 2 mide el alargamiento y los de 3 a 10 la irregularidad, que es la que crece en el melanoma. Los superpíxeles no se usan en el TDS sino como descriptor para los modelos, porque ninguno de los dos acierta el número exacto de colores. Paso al frente C.</div>
   </section>
 
   <!-- ============ FRENTE C ============ -->
@@ -826,10 +843,10 @@
     <h2>Qué se cumplió</h2>
     <table class="t" style="margin-top:36px">
       <tr><th style="width:90px"></th><th>Hipótesis</th><th style="width:520px">Resultado</th></tr>
-      <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">A medias (entrenamiento): sin pelos deja de empeorar; con pelos no mejora. <span class="estado-pend">Falta prueba.</span></td></tr>
+      <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">Entrenamiento: en la dirección esperada pero no significativa (con pelos p = 0,12; sin pelos deja de empeorar, p = 0,069). <span class="estado-pend">Falta prueba.</span></td></tr>
       <tr><td><span class="chip c">H2</span></td><td><b>Los modelos</b> superan al TDS en AUC</td><td class="estado-pend">Pendiente · Frente C</td></tr>
       <tr><td><span class="chip c">H3</span></td><td><b>La wavelet</b> mejora respecto de usar sólo la GLCM</td><td class="estado-pend">Pendiente · Frente C</td></tr>
-      <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-pend">Pendiente · Frente B</td></tr>
+      <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-parcial">Entrenamiento: κ 0,44 → 0,55. <span class="estado-pend">Falta prueba.</span></td></tr>
     </table>
     <div class="notas">Una oración por hipótesis, con el número de prueba.</div>
   </section>

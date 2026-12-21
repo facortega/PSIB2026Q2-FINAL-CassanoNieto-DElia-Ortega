@@ -10,6 +10,7 @@ Uso, desde la carpeta del repo:
     python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales O --desde IMD400   # dentro de su tramo
     python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE --sin-reparto    # las 200
     python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales CN --todas   # también las ya revisadas
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE --imagenes IMD348,IMD349   # sólo ésas
 
 Teclas:
     s        tiene pelos
@@ -54,10 +55,20 @@ def main():
     parser.add_argument("--hasta", default=None, help="terminar en esta imagen, incluida (p. ej. IMD133)")
     parser.add_argument("--sin-reparto", action="store_true", help="no limitarse al tramo de las iniciales")
     parser.add_argument("--todas", action="store_true", help="mostrar también las ya revisadas")
+    parser.add_argument("--imagenes", default=None,
+                        help="sólo estas imágenes, separadas por comas (aunque ya estén revisadas)")
     args = parser.parse_args()
 
     tabla = pd.read_csv(cd.ETIQUETA_PELOS, dtype=str, keep_default_na=False)
-    pendientes = [i for i in range(len(tabla)) if args.todas or tabla.at[i, "tiene_pelos"] == ""]
+    if args.imagenes:
+        lista = {n.strip().upper() for n in args.imagenes.split(",") if n.strip()}
+        faltan = lista - set(tabla["nombre"])
+        if faltan:
+            print("No existen en la etiqueta:", ", ".join(sorted(faltan)))
+        pendientes = [i for i in range(len(tabla)) if tabla.at[i, "nombre"] in lista]
+        args.sin_reparto = True
+    else:
+        pendientes = [i for i in range(len(tabla)) if args.todas or tabla.at[i, "tiene_pelos"] == ""]
     desde, hasta = (None, None) if args.sin_reparto else REPARTO.get(args.iniciales.upper(), (None, None))
     desde, hasta = args.desde or desde, args.hasta or hasta
     if desde:

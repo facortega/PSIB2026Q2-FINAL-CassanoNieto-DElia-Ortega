@@ -170,7 +170,7 @@ IMD398,entrenamiento,sí,sí,O
 IMD399,entrenamiento,no,sí,O
 IMD400,entrenamiento,no,no,O
 IMD402,entrenamiento,no,sí,O
-IMD403,entrenamiento,no,sí,O
+IMD403,entrenamiento,no,no,O
 IMD404,entrenamiento,no,no,O
 IMD405,prueba,sí,sí,O
 IMD406,entrenamiento,no,no,O
@@ -183,7 +183,7 @@ IMD413,entrenamiento,no,sí,O
 IMD417,entrenamiento,sí,sí,O
 IMD418,entrenamiento,no,no,O
 IMD419,entrenamiento,sí,sí,O
-IMD420,prueba,no,sí,O
+IMD420,prueba,no,no,O
 IMD421,entrenamiento,no,no,O
 IMD423,entrenamiento,no,no,O
 IMD424,prueba,sí,sí,O
