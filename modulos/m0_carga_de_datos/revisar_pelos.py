@@ -6,9 +6,11 @@ teclado; cada respuesta se guarda al instante en datos/etiqueta_pelos.csv.
 
 Uso, desde la carpeta del repo:
 
-    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE
-    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales O --desde IMD200
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE    # su tramo (ver REPARTO)
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales O --desde IMD400   # dentro de su tramo
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE --sin-reparto    # las 200
     python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales CN --todas   # también las ya revisadas
+    python -m modulos.m0_carga_de_datos.revisar_pelos --iniciales DE --imagenes IMD348,IMD349   # sólo ésas
 
 Teclas:
     s        tiene pelos
@@ -30,22 +32,50 @@ import pandas as pd
 
 from modulos.m0_carga_de_datos import carga_de_datos as cd
 
+# Matplotlib trae atajos propios en algunas de nuestras teclas (s = guardar figura, q = cerrar,
+# h = vista inicial, g = grilla, flechas = zoom anterior/siguiente). Se sacan para que esas teclas
+# sólo hagan lo que dice esta herramienta.
+for _clave in ("keymap.save", "keymap.quit", "keymap.home", "keymap.grid", "keymap.back", "keymap.forward"):
+    plt.rcParams[_clave] = []
+
 
 def guardar(tabla):
     tabla.to_csv(cd.ETIQUETA_PELOS, index=False)
+
+
+# Reparto de la revisión (datos/LEEME.md): con sólo --iniciales, cada uno ve su tramo y la
+# herramienta se frena sola al final. --desde / --hasta lo cambian; --sin-reparto muestra las 200.
+REPARTO = {"CN": ("IMD002", "IMD133"), "DE": ("IMD134", "IMD347"), "O": ("IMD348", "IMD437")}
 
 
 def main():
     parser = argparse.ArgumentParser(description="Revisión manual de la etiqueta de pelos (A1)")
     parser.add_argument("--iniciales", required=True, help="CN, DE u O: quién revisa")
     parser.add_argument("--desde", default=None, help="empezar en esta imagen (p. ej. IMD200)")
+    parser.add_argument("--hasta", default=None, help="terminar en esta imagen, incluida (p. ej. IMD133)")
+    parser.add_argument("--sin-reparto", action="store_true", help="no limitarse al tramo de las iniciales")
     parser.add_argument("--todas", action="store_true", help="mostrar también las ya revisadas")
+    parser.add_argument("--imagenes", default=None,
+                        help="sólo estas imágenes, separadas por comas (aunque ya estén revisadas)")
     args = parser.parse_args()
 
     tabla = pd.read_csv(cd.ETIQUETA_PELOS, dtype=str, keep_default_na=False)
-    pendientes = [i for i in range(len(tabla)) if args.todas or tabla.at[i, "tiene_pelos"] == ""]
-    if args.desde:
-        pendientes = [i for i in pendientes if tabla.at[i, "nombre"] >= args.desde]
+    if args.imagenes:
+        lista = {n.strip().upper() for n in args.imagenes.split(",") if n.strip()}
+        faltan = lista - set(tabla["nombre"])
+        if faltan:
+            print("No existen en la etiqueta:", ", ".join(sorted(faltan)))
+        pendientes = [i for i in range(len(tabla)) if tabla.at[i, "nombre"] in lista]
+        args.sin_reparto = True
+    else:
+        pendientes = [i for i in range(len(tabla)) if args.todas or tabla.at[i, "tiene_pelos"] == ""]
+    desde, hasta = (None, None) if args.sin_reparto else REPARTO.get(args.iniciales.upper(), (None, None))
+    desde, hasta = args.desde or desde, args.hasta or hasta
+    if desde:
+        pendientes = [i for i in pendientes if tabla.at[i, "nombre"] >= desde]
+    if hasta:
+        pendientes = [i for i in pendientes if tabla.at[i, "nombre"] <= hasta]
+    print(f"Tramo: {desde or 'el principio'} a {hasta or 'el final'} · quedan {len(pendientes)} imágenes por revisar")
     if not pendientes:
         print("No quedan imágenes por revisar.")
         return
