@@ -646,15 +646,16 @@
           <div class="tt nuevo"><h3>Random Walker <small>nuevo</small></h3><p>Cada píxel va a la semilla (lesión o piel) a la que más probablemente llega un caminante al azar, al que le cuesta cruzar los saltos de brillo.</p></div>
         </div>
         <div class="numeros" style="margin-top:20px">
-          <div class="numero nuevo" style="--pelo:var(--frio)"><div class="valor" style="color:var(--frio)">0,908</div><div class="etiqueta">Dice medio, crecimiento de regiones</div></div>
-          <div class="numero viejo"><div class="valor">0,897</div><div class="etiqueta">Dice medio, Random Walker (mejor de la grilla)</div></div>
+          <div class="numero nuevo" style="--pelo:var(--frio)"><div class="valor" style="color:var(--frio)">0,916</div><div class="etiqueta">Dice medio, crecimiento de regiones</div></div>
+          <div class="numero viejo"><div class="valor">0,914</div><div class="etiqueta">Dice medio, Random Walker (mejor de la grilla)</div></div>
         </div>
+        <p class="nota-chica">En prueba: 0,921 contra 0,918, y Random Walker pierde en casi todas las imágenes por poco (Wilcoxon, p = 3·10⁻⁶).</p>
       </div>
       <div class="lamina" style="flex:1.15">
         <img src="img/grupo/m3_fallas_rw.jpg" alt="Casos donde fallan los dos métodos">
       </div>
     </div>
-    <div class="notas">Las dos sobre el canal azul, que es el que mejor separa lesión y piel porque la melanina absorbe el azul (AUC 0,976). Grilla de β entre 10 y 2000 y de umbrales de semilla: β casi no influye; Random Walker anda mejor cuando las semillas cubren casi toda la imagen y se parece a un umbral. Con Lab tampoco mejora (0,87). Se mantiene el crecimiento de regiones. A la derecha, las peores: en blanco el dermatólogo, en amarillo crecimiento, en naranja Random Walker. Fallan los dos en las mismas imágenes.</div>
+    <div class="notas">Las dos sobre el canal azul, que es el que mejor separa lesión y piel porque la melanina absorbe el azul (AUC 0,976). Grilla de β entre 10 y 2000 y de umbrales de semilla: β casi no influye; Random Walker anda mejor cuando las semillas cubren casi toda la imagen y se parece a un umbral. Con Lab tampoco mejora (0,89). Se mantiene el crecimiento de regiones. A la derecha, las peores: en blanco el dermatólogo, en amarillo crecimiento, en naranja Random Walker. Fallan los dos en las mismas imágenes.</div>
   </section>
 
   <!-- B · Métricas -->
@@ -665,14 +666,14 @@
     <div class="cuerpo">
       <div class="col centro" style="flex:1">
         <p>Además del Dice: <strong>sensibilidad por píxel</strong> (¿se queda corta?), <strong>exceso</strong> (¿se pasa a la piel?), <strong>Hausdorff 95</strong> (cuántos píxeles se aleja el borde) y el <strong>Dice entre métodos</strong>.</p>
-        <div class="idea">De las 22 imágenes con Dice &lt; 0,85, en <strong>17 la segmentación se queda corta</strong>: periferia clara o gris azulada, que en el canal azul se confunde con la piel.</div>
-        <div class="idea">En <strong>16 de esas 22</strong> los cuatro métodos coinciden entre sí pero no con el dermatólogo: el borde es ambiguo y ningún método sobre ese canal lo resuelve.</div>
+        <div class="idea">De las 18 imágenes con Dice &lt; 0,85, en <strong>12 la segmentación se queda corta</strong>: periferia clara o gris azulada, que en el canal azul se confunde con la piel.</div>
+        <div class="idea">En <strong>12 de esas 18</strong> los cuatro métodos coinciden entre sí pero no con el dermatólogo: el borde es ambiguo y ningún método sobre ese canal lo resuelve.</div>
       </div>
       <div class="lamina" style="flex:0.85">
         <img src="img/grupo/m3_dice_entre_metodos.jpg" alt="Dice contra el dermatólogo y acuerdo entre métodos">
       </div>
     </div>
-    <div class="notas">Abajo a la derecha del gráfico están las de borde ambiguo: los métodos (crecimiento, Random Walker, watershed y Otsu) se ponen de acuerdo, pero el dermatólogo dibujó otra cosa. Abajo a la izquierda, las imágenes difíciles, donde los métodos discrepan. La especificidad queda siempre cerca de 1 porque la piel es mucho más grande que la lesión; por eso se informa el exceso. Falta: la tabla con prueba.</div>
+    <div class="notas">Abajo a la derecha del gráfico están las de borde ambiguo: los métodos (crecimiento, Random Walker, watershed y Otsu) se ponen de acuerdo, pero el dermatólogo dibujó otra cosa. Abajo a la izquierda, las imágenes difíciles, donde los métodos discrepan. La especificidad queda siempre cerca de 1 porque la piel es mucho más grande que la lesión; por eso se informa el exceso. En prueba se repite: las 5 imágenes con Dice &lt; 0,85 se quedan cortas, y en 4 los métodos coinciden entre sí.</div>
   </section>
 
   <!-- B · Asimetría -->
@@ -687,14 +688,14 @@
       <div class="col centro" style="flex:1">
         <p>Sobre los dos ejes de la lesión se refleja la imagen y se mide la <strong>diferencia de color</strong> (ΔE) entre cada píxel y su espejo. Un eje es asimétrico si lo es en forma <strong>o</strong> en color (ΔE &gt; 9,5).</p>
         <div class="numeros" style="margin-top:18px">
-          <div class="numero viejo"><div class="valor">0,44</div><div class="etiqueta">κ de A con el dermatólogo<br>sólo forma</div></div>
-          <div class="numero"><div class="valor" style="color:var(--frio)">0,55</div><div class="etiqueta">κ de A con el dermatólogo<br>forma o color</div></div>
+          <div class="numero viejo"><div class="valor">0,47</div><div class="etiqueta">κ de A con el dermatólogo<br>sólo forma</div></div>
+          <div class="numero"><div class="valor" style="color:var(--frio)">0,54</div><div class="etiqueta">κ de A con el dermatólogo<br>forma o color</div></div>
         </div>
-        <p class="nota-chica">AUC del TDS: 0,83 → 0,86. Con distancia entre histogramas, κ 0,48.</p>
-        <div class="pendiente"><b>Pendiente · Frente B · H4</b>κ en prueba con el intervalo por bootstrap de la diferencia.</div>
+        <p class="nota-chica">AUC del TDS: 0,83 → 0,86. Con distancia entre histogramas, κ 0,50.</p>
+        <p class="nota-chica">En prueba: κ 0,28 → 0,40. La diferencia (0,12) tiene un IC 95 % de −0,03 a 0,28, así que H4 no se confirma. AUC del TDS 0,78 → 0,82.</p>
       </div>
     </div>
-    <div class="notas">Arriba una lesión que el dermatólogo puntuó A = 0: el mapa de ΔE es oscuro. Abajo una con A = 2: una mitad es mucho más oscura que la otra, aunque la forma sea casi simétrica. El color se suaviza con un gaussiano de 4 px porque la red y los glóbulos nunca caen en espejo. El umbral 9,5 se eligió en entrenamiento; entre 8,5 y 10 da casi el mismo κ.</div>
+    <div class="notas">Arriba una lesión que el dermatólogo puntuó A = 0: el mapa de ΔE es oscuro. Abajo una con A = 2: una mitad es mucho más oscura que la otra, aunque la forma sea casi simétrica. El color se suaviza con un gaussiano de 4 px porque la red y los glóbulos nunca caen en espejo. El umbral 9,5 se eligió en entrenamiento; entre 8,5 y 10,5 da casi el mismo κ.</div>
   </section>
 
   <!-- B · Borde y color -->
@@ -707,9 +708,9 @@
         <img src="img/grupo/m4_forma_borde.jpg" alt="Medidas de forma por diagnóstico">
       </div>
       <div class="tarjetas c3">
-        <div class="tt nuevo"><h3>Forma del contorno</h3><p>Circularidad, solidez, dimensión fractal y Fourier separan a las sospechosas con AUC de 0,65 a 0,74.</p></div>
-        <div class="tt nuevo"><h3>Superpíxeles</h3><p>Contar grupos de color con maskSLIC ordena las lesiones como el dermatólogo mejor que C (Spearman 0,46 contra 0,33).</p></div>
-        <div class="tt"><h3>Umbrales</h3><p>El 5 % de cada color casi no importa (AUC del TDS 0,80 a 0,84). El de asimetría sí: κ máximo justo en 0,11.</p></div>
+        <div class="tt nuevo"><h3>Forma del contorno</h3><p>Circularidad, solidez, dimensión fractal y Fourier separan a las sospechosas con AUC de 0,61 a 0,71.</p></div>
+        <div class="tt nuevo"><h3>Superpíxeles</h3><p>Contar grupos de color con maskSLIC ordena las lesiones como el dermatólogo mejor que C (Spearman 0,40 contra 0,34).</p></div>
+        <div class="tt"><h3>Umbrales</h3><p>El 5 % de cada color casi no importa (AUC del TDS 0,81 a 0,84). El de asimetría sí: κ máximo justo en 0,11.</p></div>
       </div>
     </div>
     <div class="notas">La circularidad baja tanto si la lesión es alargada como si su borde es irregular. Fourier separa las dos cosas: el coeficiente 2 mide el alargamiento y los de 3 a 10 la irregularidad, que es la que crece en el melanoma. Los superpíxeles no se usan en el TDS sino como descriptor para los modelos, porque ninguno de los dos acierta el número exacto de colores. Paso al frente C.</div>
@@ -846,7 +847,7 @@
       <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">A medias (prueba): sin pelos no empeora; con pelos mejora 10 de 11 imágenes que cambian, pero contra la cursada p = 0,069.</td></tr>
       <tr><td><span class="chip c">H2</span></td><td><b>Los modelos</b> superan al TDS en AUC</td><td class="estado-pend">Pendiente · Frente C</td></tr>
       <tr><td><span class="chip c">H3</span></td><td><b>La wavelet</b> mejora respecto de usar sólo la GLCM</td><td class="estado-pend">Pendiente · Frente C</td></tr>
-      <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-parcial">Entrenamiento: κ 0,44 → 0,55. <span class="estado-pend">Falta prueba.</span></td></tr>
+      <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-parcial">No se confirma (prueba): κ 0,28 → 0,40, pero el IC de la diferencia va de −0,03 a 0,28. Sí mejora el TDS (AUC 0,78 → 0,82).</td></tr>
     </table>
     <div class="notas">Una oración por hipótesis, con el número de prueba.</div>
   </section>
@@ -856,8 +857,9 @@
     <h2>Conclusiones y limitaciones</h2>
     <ul class="conclusiones">
       <li>Un detector de pelos que no confunde la red de pigmento<span>Dejó de dañar las imágenes sin pelos; en PH2 los pelos casi nunca hacen fallar la segmentación.</span></li>
+      <li>Medir también el pigmento en la asimetría<span>Acerca A al dermatólogo y mejora el TDS, aunque con 60 imágenes la mejora del κ no es significativa. La segmentación de la cursada sigue siendo la mejor; sus fallas son de periferia clara.</span></li>
     </ul>
-    <div class="pendiente" style="margin-top:30px; max-width:1300px"><b>Pendiente · Frentes B y C</b>Una conclusión por frente, con su número. Limitaciones: 60 imágenes de prueba (intervalos anchos), una sola base, una etiqueta de pelos hecha por nosotros. Trabajo futuro y objetivos de máxima alcanzados.</div>
+    <div class="pendiente" style="margin-top:30px; max-width:1300px"><b>Pendiente · Frente C</b>Una conclusión por frente, con su número. Limitaciones: 60 imágenes de prueba (intervalos anchos), una sola base, una etiqueta de pelos hecha por nosotros. Trabajo futuro y objetivos de máxima alcanzados.</div>
     <div class="notas">Cerrar con la respuesta a la pregunta del principio: si el clasificador supera al TDS y en qué se apoya.</div>
   </section>
 
