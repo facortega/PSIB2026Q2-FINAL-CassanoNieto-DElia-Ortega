@@ -4,9 +4,7 @@
 
 \subsection{Mejoramiento}
 \frente{A}
-\pendiente{Los números de este apartado son de entrenamiento; la hipótesis 1 se informa con prueba.}
-
-Según la etiqueta manual, 123 de las 200 imágenes tienen pelos sobre la lesión o tocando su borde (82 de entrenamiento y 41 de prueba). Frente a esa etiqueta, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,65 y una especificidad de 0,86 (índice de Youden 0,51), y el cierre de la primera etapa, con 0,84 y 0,31 (0,15). Como el Youden de 0,51 se mide con las mismas imágenes con que se eligieron los parámetros, se repitió la elección con validación cruzada estratificada de 5 particiones: en las imágenes que quedaron afuera el Youden es 0,39 $\pm$ 0,19, y en las cinco particiones ganan cuatro combinaciones distintas, casi todas con el umbral alto de 0,15, así que los valores exactos de los parámetros importan poco. El cierre encuentra los pelos, pero también marca como pelo la red de pigmento: en las imágenes sin pelos ocupa más del 10\,\% de la lesión en 13 de 58 y hasta el 77,6\,\% en una, mientras que el detector por crestas no pasa del 1,7\,\% en ninguna (figura~\ref{fig:a2}). Contra los pelos pintados a mano en 31 imágenes, el detector encuentra el 22\,\% del pelo que está sobre la lesión y el 41\,\% del que está sobre la piel, y la mitad de lo que marca es pelo (precisión 0,48, contra 0,22 del cierre). Se le escapan sobre todo los pelos finos y los que cruzan la lesión, donde se pegan a la red y el esqueleto los corta en tramos cortos. Sumarle una apertura con segmentos de recta de 51\,px en 12 orientaciones, que recupera los pelos rectos y largos, sube lo detectado sobre la lesión al 33\,\%, pero vuelve a marcar red (hasta el 21,9\,\% de la lesión en una imagen sin pelos) y no cambia el Dice (0,912 sin rectas y 0,913 con rectas en las imágenes con pelos, $p = 0{,}37$), así que se descartó.
+Salvo la hipótesis 1, los números de este apartado son de entrenamiento, porque con ellos se eligió cada paso. Según la etiqueta manual, 123 de las 200 imágenes tienen pelos sobre la lesión o tocando su borde (82 de entrenamiento y 41 de prueba). Frente a esa etiqueta, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,65 y una especificidad de 0,86 (índice de Youden 0,51), y el cierre de la primera etapa, con 0,84 y 0,31 (0,15). Como el Youden de 0,51 se mide con las mismas imágenes con que se eligieron los parámetros, se repitió la elección con validación cruzada estratificada de 5 particiones: en las imágenes que quedaron afuera el Youden es 0,39 $\pm$ 0,19, y en las cinco particiones ganan cuatro combinaciones distintas, casi todas con el umbral alto de 0,15, así que los valores exactos de los parámetros importan poco. El cierre encuentra los pelos, pero también marca como pelo la red de pigmento: en las imágenes sin pelos ocupa más del 10\,\% de la lesión en 13 de 58 y hasta el 77,6\,\% en una, mientras que el detector por crestas no pasa del 1,7\,\% en ninguna (figura~\ref{fig:a2}). Contra los pelos pintados a mano en 31 imágenes, el detector encuentra el 22\,\% del pelo que está sobre la lesión y el 41\,\% del que está sobre la piel, y la mitad de lo que marca es pelo (precisión 0,48, contra 0,22 del cierre). Se le escapan sobre todo los pelos finos y los que cruzan la lesión, donde se pegan a la red y el esqueleto los corta en tramos cortos. Sumarle una apertura con segmentos de recta de 51\,px en 12 orientaciones, que recupera los pelos rectos y largos, sube lo detectado sobre la lesión al 33\,\%, pero vuelve a marcar red (hasta el 21,9\,\% de la lesión en una imagen sin pelos) y no cambia el Dice (0,912 sin rectas y 0,913 con rectas en las imágenes con pelos, $p = 0{,}37$), así que se descartó.
 
 \begin{figure}[h]
   \centering
@@ -31,7 +29,23 @@ Para el relleno se usó Navier-Stokes. En el experimento con la verdad conocida 
   \label{tab:h1}
 \end{table}
 
-En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detector por crestas mejora el Dice de las imágenes con pelos en 21 imágenes y lo empeora en 12 respecto del cierre, y en las imágenes sin pelos, donde el cierre borra red de pigmento y baja el Dice de 0,921 a 0,908, lo deja igual que sin hacer nada (mejora en 14 y empeora en 2). Ninguna de las dos diferencias llega a ser significativa. Los pelos de PH2 rara vez hacen fallar la segmentación, ya que con pelos el Dice es 0,907 aun sin quitarlos. \pendiente{Hipótesis 1 con las 60 imágenes de prueba y sensibilidad y especificidad del detector en prueba.}
+En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detector por crestas mejora el Dice de las imágenes con pelos en 21 imágenes y lo empeora en 12 respecto del cierre, y en las imágenes sin pelos, donde el cierre borra red de pigmento y baja el Dice de 0,921 a 0,908, lo deja igual que sin hacer nada (mejora en 14 y empeora en 2). Ninguna de las dos diferencias llega a ser significativa. Los pelos de PH2 rara vez hacen fallar la segmentación, ya que con pelos el Dice es 0,907 aun sin quitarlos.
+
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Imágenes de prueba & $n$ & Sin quitar pelos & Cierre & Crestas & Mejoran / empeoran & Wilcoxon (crestas vs.\ cierre) \\
+    \midrule
+    Con pelos & 41 & 0,909 & 0,907 & 0,913 & 10 / 1 & $p = 0{,}069$ (una cola) \\
+    Sin pelos & 19 & 0,938 & 0,937 & 0,938 & 1 / 0 & $p = 0{,}28$ (dos colas) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Hipótesis 1 en las 60 imágenes de prueba: Dice medio de la segmentación según cómo se quitan los pelos. Mejora o empeora: diferencia de Dice mayor que 0,005 entre crestas y cierre.}
+  \label{tab:h1_prueba}
+\end{table}
+
+En las 60 imágenes de prueba (tabla~\ref{tab:h1_prueba}), usadas una sola vez, el detector por crestas mejoró el Dice de las imágenes con pelos en 10 imágenes y lo empeoró en una respecto del cierre, con un Dice medio de 0,913 contra 0,907, pero la diferencia no llegó a ser significativa ($p = 0{,}069$); frente a no quitar los pelos (0,909) sí lo fue ($p = 0{,}006$). En las imágenes sin pelos no empeoró la segmentación (0,938, igual que sin quitar pelos, $p = 0{,}43$). La primera mitad de la hipótesis 1 no se confirma y la segunda sí. A diferencia de entrenamiento, en prueba el cierre tampoco dañó las imágenes sin pelos (0,937), probablemente porque entre esas 19 hay pocas con la red marcada. El detector decidió si la imagen tenía pelos con una sensibilidad de 0,66 y una especificidad de 0,79 (Youden 0,45), entre el valor de entrenamiento y el que anticipaba la validación cruzada.
 
 \subsection{Segmentación y criterios}
 \frente{B}

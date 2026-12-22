@@ -584,30 +584,30 @@
 
   <!-- A · Hipótesis 1 -->
   <section class="diapo" data-seccion="a">
-    <span class="provisorio">Ensayo con entrenamiento</span>
+    <span class="provisorio" style="border-color:var(--verde); color:var(--verde)">Prueba · 60 imágenes, una sola vez</span>
     <div class="rotulo">Resultado · Hipótesis 1</div>
     <h2>¿Se segmenta mejor la lesión quitando los pelos con el método nuevo?</h2>
     <p class="hipotesis">Hipótesis: con pelos, mejora la segmentación respecto del método de la cursada; sin pelos, no la empeora.</p>
     <div class="dos">
       <div class="caso">
-        <h3>Imágenes con pelos · 82</h3>
-        <div class="fila">Dice, método de la cursada <b>0,909</b></div>
-        <div class="fila">Dice, método nuevo <b>0,912</b></div>
-        <div class="fila">Mejoran / empeoran <b>21 / 12</b></div>
-        <div class="fila">Wilcoxon <b>p = 0,12</b></div>
-        <p class="veredicto mal">Mejora poco, no significativo</p>
+        <h3>Imágenes con pelos · 41</h3>
+        <div class="fila">Dice, sin quitar nada <b>0,909</b></div>
+        <div class="fila">Dice, método de la cursada <b>0,907</b></div>
+        <div class="fila">Dice, método nuevo <b>0,913</b></div>
+        <div class="fila">Mejoran / empeoran (contra la cursada) <b>10 / 1</b></div>
+        <p class="veredicto mal">Contra la cursada: p = 0,069, no se confirma</p>
       </div>
       <div class="caso">
-        <h3>Imágenes sin pelos · 58</h3>
-        <div class="fila">Dice, sin quitar nada <b>0,921</b></div>
-        <div class="fila">Dice, método de la cursada <b>0,908</b></div>
-        <div class="fila">Dice, método nuevo <b>0,921</b></div>
-        <div class="fila">Mejoran / empeoran <b>14 / 2</b></div>
-        <p class="veredicto bien">Deja de empeorar (p = 0,069)</p>
+        <h3>Imágenes sin pelos · 19</h3>
+        <div class="fila">Dice, sin quitar nada <b>0,938</b></div>
+        <div class="fila">Dice, método de la cursada <b>0,937</b></div>
+        <div class="fila">Dice, método nuevo <b>0,938</b></div>
+        <div class="fila">Mejoran / empeoran <b>1 / 0</b></div>
+        <p class="veredicto bien">No empeora: se cumple</p>
       </div>
     </div>
-    <p class="nota-chica">Dice: cuánto se superponen la segmentación y el borde del dermatólogo (1 = igual). Wilcoxon: compara la misma imagen con los dos métodos.</p>
-    <div class="notas">Comparo imagen por imagen, por eso uso Wilcoxon de rangos con signo, que además no supone normalidad. Con pelos mejora en más imágenes de las que empeora, pero poco y sin significancia. Sin pelos, el método de la cursada bajaba el Dice porque borraba red, y el nuevo no: 14 imágenes mejoran y sólo 2 empeoran, aunque el p queda en 0,069. El resultado del informe es el de prueba, que se corre una sola vez.</div>
+    <p class="nota-chica">Frente a no quitar los pelos, la mejora sí es significativa (p = 0,006). Detector en prueba: sensibilidad 0,66 · especificidad 0,79. Wilcoxon: compara la misma imagen con los dos métodos.</p>
+    <div class="notas">Este es el resultado de prueba: 60 imágenes que no se usaron para elegir nada y que se miraron una sola vez. Comparo imagen por imagen, por eso uso Wilcoxon de rangos con signo, que además no supone normalidad. Con pelos, el método nuevo mejora en 10 imágenes y empeora en una, pero contra la cursada el p queda en 0,069: la primera mitad no se confirma. Contra no hacer nada sí mejora (p = 0,006). Sin pelos no empeora, así que la segunda mitad se cumple. En entrenamiento la cursada sí dañaba las imágenes sin pelos (0,921 a 0,908); en prueba casi no, porque entre 19 imágenes hay pocas con la red marcada.</div>
   </section>
 
   <!-- A · Píxel a píxel -->
@@ -843,7 +843,7 @@
     <h2>Qué se cumplió</h2>
     <table class="t" style="margin-top:36px">
       <tr><th style="width:90px"></th><th>Hipótesis</th><th style="width:520px">Resultado</th></tr>
-      <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">Entrenamiento: en la dirección esperada pero no significativa (con pelos p = 0,12; sin pelos deja de empeorar, p = 0,069). <span class="estado-pend">Falta prueba.</span></td></tr>
+      <tr><td><span class="chip a">H1</span></td><td><b>Quitar pelos</b> con el método nuevo mejora la segmentación sin dañar las imágenes sin pelos</td><td class="estado-parcial">A medias (prueba): sin pelos no empeora; con pelos mejora 10 de 11 imágenes que cambian, pero contra la cursada p = 0,069.</td></tr>
       <tr><td><span class="chip c">H2</span></td><td><b>Los modelos</b> superan al TDS en AUC</td><td class="estado-pend">Pendiente · Frente C</td></tr>
       <tr><td><span class="chip c">H3</span></td><td><b>La wavelet</b> mejora respecto de usar sólo la GLCM</td><td class="estado-pend">Pendiente · Frente C</td></tr>
       <tr><td><span class="chip b">H4</span></td><td><b>La asimetría del pigmento</b> aumenta el acuerdo de A con el dermatólogo</td><td class="estado-parcial">Entrenamiento: κ 0,44 → 0,55. <span class="estado-pend">Falta prueba.</span></td></tr>
