@@ -45,4 +45,47 @@ En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detec
 
 \subsection{Clasificación}
 \frente{C}
-\pendiente{Tabla: TDS, SVM y Random Forest con matriz de confusión, sensibilidad, especificidad, F1 y AUC (IC 95\,\%). Curvas ROC. Hipótesis 2: diferencia de AUC de cada modelo contra el TDS. Hipótesis 3: con y sin wavelet. Validación cruzada repetida sobre las 200. Importancia por permutación comparada con la regla ABCD.}
+Los hiperparámetros y la reducción se eligieron con validación cruzada sobre entrenamiento. La SVM se quedó con la PCA, aunque prácticamente empatada con la selección por correlación (AUC de 0,882 contra 0,880), con $C = 1$ y $\gamma = 0{,}01$; el Random Forest, con la selección por correlación (0,894 contra 0,856), con árboles sin límite de profundidad, al menos 3 imágenes por hoja y la mitad de los descriptores en cada división. Los dos usan los 69 descriptores de la imagen.
+
+La tabla~\ref{tab:clasificacion} resume el desempeño en las 60 imágenes de prueba (36 sospechosas y 24 nevos comunes). Con el umbral clínico de 4,75, el TDS casi no da falsos positivos (especificidad 0,96), pero deja escapar dos de cada tres lesiones sospechosas (sensibilidad 0,39): con el D adaptado, el puntaje queda por debajo del de la regla original. Con el umbral de Youden de entrenamiento (3,25) la sensibilidad sube a 0,78 con una especificidad de 0,79, y esa es la referencia con la que se comparan los modelos. Calcular A con la asimetría del pigmento mejoró el TDS: con la A de sólo forma su AUC baja de 0,82 a 0,78.
+
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Clasificador & VP / FN & FP / VN & Sens. & Espec. & F1 & AUC (IC 95\,\%) \\
+    \midrule
+    TDS, umbral clínico (4,75)      & 14 / 22 & 1 / 23 & 0,39 & 0,96 & 0,55 & 0,82 (0,71--0,93) \\
+    TDS, umbral de Youden (3,25)    & 28 / 8  & 5 / 19 & 0,78 & 0,79 & 0,81 & 0,82 (0,71--0,93) \\
+    TDS con A sólo de forma (Youden) & 25 / 11 & 4 / 20 & 0,69 & 0,83 & 0,77 & 0,78 (0,65--0,89) \\
+    SVM                              & 23 / 13 & 5 / 19 & 0,64 & 0,79 & 0,72 & 0,81 (0,70--0,91) \\
+    Random Forest                    & 23 / 13 & 5 / 19 & 0,64 & 0,79 & 0,72 & 0,84 (0,74--0,93) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Clasificación de lesiones sospechosas en las 60 imágenes de prueba. VP y FN: sospechosas detectadas y no detectadas; FP y VN: nevos comunes marcados y no marcados como sospechosos. El intervalo del AUC es por \emph{bootstrap} estratificado (2000 sorteos).}
+  \label{tab:clasificacion}
+\end{table}
+
+\paragraph{Hipótesis 2.} Los dos modelos separan los grupos tan bien como el TDS, pero no mejor (figura~\ref{fig:roc}). La diferencia de AUC con el TDS es de $-0{,}014$ para la SVM (IC 95\,\%: $-0{,}122$ a $0{,}083$) y de $+0{,}013$ para el Random Forest ($-0{,}091$ a $0{,}118$), y ambos intervalos incluyen al cero, así que la hipótesis 2 no se confirma. Las curvas ROC se cruzan: el TDS es algo mejor con especificidades altas y el Random Forest con sensibilidades altas. Con los umbrales elegidos en entrenamiento, los dos modelos quedan con menos sensibilidad que el TDS (0,64 contra 0,78) a igual especificidad. Como 60 imágenes son pocas, la comparación se repitió con validación cruzada estratificada sobre las 200 (5 particiones $\times$ 10 repeticiones): el AUC medio es 0,84 $\pm$ 0,05 para el TDS, 0,85 $\pm$ 0,05 para la SVM y 0,87 $\pm$ 0,05 para el Random Forest, que le gana al TDS en 37 de las 50 particiones. Esa tendencia a favor del Random Forest es consistente, pero de una magnitud (alrededor de 0,03) menor que la variación entre particiones.
+
+\paragraph{Hipótesis 3.} Agregar los 18 descriptores wavelet aumenta el AUC en prueba en 0,012 para la SVM ($-0{,}032$ a $0{,}058$) y en 0,030 para el Random Forest ($-0{,}021$ a $0{,}088$). La dirección es la esperada, pero ninguna diferencia es significativa, así que la hipótesis 3 tampoco se confirma.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.42\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{m8_roc_prueba}
+    \caption{Curvas ROC en prueba.}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{\linewidth}
+    \centering
+    \includegraphics[width=0.95\linewidth]{m8_importancia_grupos}
+    \caption{Importancia por grupo de descriptores.}
+  \end{subfigure}
+  \caption{(a) Curvas ROC del TDS (con la A de forma o color) y de los dos modelos en las 60 imágenes de prueba. (b) Caída del AUC en prueba al permutar a la vez todos los descriptores de cada grupo (media y desvío en 50 repeticiones); entre paréntesis, la cantidad de descriptores del grupo, y en naranja, los criterios de la regla ABCD.}
+  \label{fig:roc}
+\end{figure}
+
+\paragraph{En qué se apoyan los modelos.} Al permutar grupos de descriptores (figura~\ref{fig:roc}b), la información más importante para los dos modelos es la \textbf{asimetría del pigmento}: mezclarla baja el AUC en 0,07 en la SVM y en 0,14 en el Random Forest, el doble o más que cualquier otro grupo. Descriptor por descriptor, en el Random Forest el más importante es la diferencia de color entre las dos mitades del eje menor (caída de 0,09), y en la SVM, la A calculada con forma o color (caída de 0,03, figura~\ref{fig:importancia} del anexo). Le siguen la forma del contorno (sobre todo los coeficientes de Fourier, en la SVM) y los detectores de estructuras (sobre todo el velo azul-blanquecino, en el Random Forest). Los cuatro criterios de la regla, como grupo, aportan poco, porque su información ya está en descriptores más detallados que los modelos prefieren, como la asimetría del color frente al valor entero de A. La red de pigmento medida con el filtro de crestas y los superpíxeles no aportan nada que no aporten los demás, y el wavelet, poco. Los modelos se apoyan, entonces, en los mismos aspectos que mira el dermatólogo (asimetría, borde y estructuras), pero medidos de forma continua y más fina que la regla.
