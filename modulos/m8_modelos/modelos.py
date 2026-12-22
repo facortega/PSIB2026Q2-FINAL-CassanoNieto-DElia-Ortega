@@ -39,6 +39,24 @@ from modulos.m7_clasificacion_resultados import clasificacion_resultados as m7
 
 SEMILLA = 0
 UMBRAL_CORRELACION = 0.9
+
+# INTEGRACIÓN: columna de A con la que se calcula el TDS. El frente B mostró en entrenamiento que
+# contar un eje como asimétrico si lo es en forma O en color mejora el acuerdo con el dermatólogo
+# (κ 0,44 → 0,55) y el AUC del TDS (0,83 → 0,86), así que el TDS de referencia usa esa A
+# ("asim_A_con_pigmento", que agrega procesamiento_completo). Si la tabla no la tiene (por ejemplo
+# la de la cursada), se usa la A de sólo forma.
+COLUMNA_A_TDS = "asim_A_con_pigmento"
+
+
+def columna_a(tabla):
+    """La columna de A que usa el TDS: COLUMNA_A_TDS si está en la tabla; si no, "A"."""
+    return COLUMNA_A_TDS if COLUMNA_A_TDS in tabla.columns else "A"
+
+
+def tds_de(tabla, a=None):
+    """TDS de cada fila de la tabla, con la columna de A indicada (por defecto, columna_a(tabla))."""
+    a = columna_a(tabla) if a is None else a
+    return np.asarray(m7.tds(tabla[a], tabla["B"], tabla["C"], tabla["D"]), float)
 VARIANZA_PCA = 0.95
 PARTICIONES = 5
 
@@ -181,7 +199,7 @@ def validacion_cruzada_repetida(tabla, estimador, columnas, repeticiones=10):
     Sale : DataFrame con una fila por partición: AUC del modelo, AUC del TDS y la diferencia
     """
     X, y = _xy(tabla, columnas)
-    tds = np.asarray(m7.tds(tabla["A"], tabla["B"], tabla["C"], tabla["D"]), float)
+    tds = tds_de(tabla)
     cv = RepeatedStratifiedKFold(n_splits=PARTICIONES, n_repeats=repeticiones, random_state=SEMILLA)
     filas = []
     for i, (ent, val) in enumerate(cv.split(X, y)):
@@ -212,7 +230,7 @@ def comparar_variantes(tabla, variantes, repeticiones=10):
     Sale : DataFrame con una fila por partición y una columna de AUC por variante (+ "TDS")
     """
     y = tabla["sospechosa"].to_numpy(bool)
-    tds = np.asarray(m7.tds(tabla["A"], tabla["B"], tabla["C"], tabla["D"]), float)
+    tds = tds_de(tabla)
     cv = RepeatedStratifiedKFold(n_splits=PARTICIONES, n_repeats=repeticiones, random_state=SEMILLA)
     filas = []
     for ent, val in cv.split(np.zeros(len(y)), y):
@@ -331,11 +349,14 @@ def corrida_final(tabla, repeticiones_cv=10, repeticiones_importancia=50, repeti
     columnas_sin_wav = columnas_descriptores(tabla, excluir_prefijos=("wav_",))
     hay_wavelet = len(columnas_sin_wav) < len(columnas)
 
-    tds_e = np.asarray(m7.tds(e["A"], e["B"], e["C"], e["D"]), float)
-    tds_p = np.asarray(m7.tds(p["A"], p["B"], p["C"], p["D"]), float)
+    a = columna_a(tabla)
+    tds_e, tds_p = tds_de(e, a), tds_de(p, a)
     puntajes = {"TDS": tds_p}
     filas = [evaluar_en_prueba("TDS (umbral clínico 4,75)", tds_p, m7.UMBRAL_SOSPECHOSA, yp),
              evaluar_en_prueba("TDS (umbral de Youden)", tds_p, m7.umbral_youden(tds_e, ye), yp)]
+    if a != "A":     # como referencia, también el TDS con la A de sólo forma (la de la cursada)
+        filas.append(evaluar_en_prueba("TDS con A sólo de forma (Youden)", tds_de(p, "A"),
+                                       m7.umbral_youden(tds_de(e, "A"), ye), yp))
     seleccion, hipotesis, importancias, importancias_grupo, finales = [], [], {}, {}, {}
 
     for modelo, nombre in NOMBRES.items():
