@@ -60,12 +60,14 @@ class Resultado:
     final: dict = field(default_factory=dict)       # FINAL: descriptores nuevos, ya con prefijo
 
 
-def procesar(caso, hasta="final", metodo_pelos="cierre", metodo_seg=None, calidad_jpeg=None):
+def procesar(caso, hasta="final", metodo_pelos="final", metodo_seg=None, calidad_jpeg=None):
     """Corre el algoritmo sobre una imagen, en orden, hasta la etapa pedida.
 
     Entra: caso          Caso de M0
            hasta         str, una de ETAPAS
-           metodo_pelos  str, uno de mejoramiento.METODOS_PELOS
+           metodo_pelos  str, uno de mejoramiento.METODOS_MEJORAMIENTO; "final" (por defecto) es
+                         el mejoramiento del final (crestas + reflejos + relleno); "cierre" es el de
+                         la cursada, que sirve para comparar (hipótesis 1)
            metodo_seg    str, uno de segmentacion.METODOS; None usa el elegido
            calidad_jpeg  int de 1 a 100 para comprimir antes de procesar; None no comprime
     Sale : Resultado con lo calculado hasta esa etapa
@@ -84,7 +86,11 @@ def procesar(caso, hasta="final", metodo_pelos="cierre", metodo_seg=None, calida
     if ultima < 1:
         return res
     metodo_seg = metodo_seg or segmentacion.METODO_ELEGIDO
-    res.mascara = segmentacion.segmentar(res.img_mejorada, res.valida, metodo_seg)
+    # INTEGRACIÓN: con el mejoramiento final se segmenta la copia con el suavizado elegido en A5
+    # (hoy "ninguno", así que es la misma imagen); colores y texturas se miden sobre img_mejorada.
+    a_segmentar = (mejoramiento.imagen_para_segmentar(res.img_mejorada) if metodo_pelos == "final"
+                   else res.img_mejorada)
+    res.mascara = segmentacion.segmentar(a_segmentar, res.valida, metodo_seg)
     res.dice = segmentacion.dice(res.mascara, caso.mascara_ref)
     if ultima < 2:
         return res
