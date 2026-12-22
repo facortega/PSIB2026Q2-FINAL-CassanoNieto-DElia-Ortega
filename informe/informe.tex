@@ -22,6 +22,8 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
 \usepackage{booktabs}
 \usepackage{siunitx}
 \sisetup{output-decimal-marker={,}}
@@ -42,7 +44,7 @@
 % --- Marcas de trabajo pendiente ----------------------------------------------
 % Para la entrega: cambiar \borradortrue por \borradorfalse.
 \newif\ifborrador
-\borradortrue
+\borradorfalse
 \newcommand{\pendiente}[1]{\ifborrador{\color{red}\textbf{[PENDIENTE]} #1}\fi}
 % Quién escribe cada parte: \frente{A}, \frente{B} o \frente{C} (sólo se ve en el borrador)
 \newcommand{\frente}[1]{\ifborrador{\color{blue!60!black}\small\textsf{[Frente #1]}}\fi}
@@ -62,7 +64,7 @@
   \vspace{0.4cm}
   {\Large Examen final --- Trabajo práctico de imágenes\par}
   \vspace{0.3cm}
-  {\small \pendiente{link al repositorio del final}\par}
+  {\small \href{https://github.com/facortega/PSIB2026Q2-FINAL-CassanoNieto-DElia-Ortega}{\color{blue!60!black}PSIB2026Q2-FINAL-CassanoNieto-DElia-Ortega}\par}
   \vspace{2cm}
   {\large Grupo 2\par}
   \vspace{0.8cm}

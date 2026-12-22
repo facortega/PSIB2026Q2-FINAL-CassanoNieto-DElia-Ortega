@@ -26,11 +26,53 @@
   \label{tab:archivos}
 \end{table}
 
+\begin{table}[h]
+  \centering\small
+  \begin{tabular}{@{}p{4.6cm}p{10.6cm}@{}}
+    \toprule
+    Punto obligatorio & Cómo se cubre \\
+    \midrule
+    1. Mejoramiento de imágenes & Viñeta, pelos (top-hat y filtro de crestas), reflejos, comparación de métodos de relleno, suavizado que preserva bordes \\
+    2. Algoritmos vistos en la materia & Segmentación, morfología, criterios ABC, asimetría del pigmento, GLCM, zonas de la lesión \\
+    3. Técnica novedosa & Transformada wavelet, filtro de crestas, Random Walker, maskSLIC y PCA \\
+    4. Dos modelos de AA & SVM con núcleo RBF y Random Forest \\
+    \bottomrule
+  \end{tabular}
+  \caption{Puntos obligatorios de la consigna y dónde se cubren.}
+  \label{tab:consigna}
+\end{table}
+
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Imágenes de entrenamiento & $n$ & Sin quitar pelos & Cierre & Crestas & Wilcoxon (crestas vs.\ cierre) \\
+    \midrule
+    Con pelos & 82 & 0,907 & 0,909 & 0,912 & $p = 0{,}12$ (una cola) \\
+    Sin pelos & 58 & 0,921 & 0,908 & 0,921 & $p = 0{,}069$ (dos colas) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Dice medio de la segmentación según cómo se quitan los pelos (ensayo de la hipótesis 1 con entrenamiento).}
+  \label{tab:h1}
+\end{table}
+
 \begin{figure}[h]
   \centering
-  \includegraphics[width=\textwidth]{m8_importancia}
-  \caption{Los 12 descriptores más importantes de cada modelo en las 60 imágenes de prueba: caída del AUC al permutar cada uno (media y desvío en 50 repeticiones). En naranja, los criterios de la regla ABCD.}
-  \label{fig:importancia}
+  \includegraphics[width=0.6\linewidth]{a2_cursada_vs_final}
+  \caption{Las tres imágenes de entrenamiento sin pelos en las que el cierre marcaba más lesión como pelo (en amarillo), y lo que marca el detector por crestas.}
+  \label{fig:a2}
 \end{figure}
 
-\pendiente{Figuras y tablas complementarias que no entren en las 10 páginas.}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{m4_asimetria_pigmento}
+  \caption{Asimetría del pigmento en dos lesiones de entrenamiento simétricas en forma. Arriba, una que el dermatólogo consideró simétrica; abajo, una con A = 2 para el dermatólogo, con una mitad más oscura que la otra. De izquierda a derecha: la lesión, el $\Delta E$ entre cada píxel y su reflejo, y los centroides de la forma y del pigmento.}
+  \label{fig:pigmento}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\linewidth]{m8_importancia_grupos}
+  \caption{Caída del AUC en prueba al permutar a la vez todos los descriptores de cada grupo (media y desvío en 50 repeticiones). Entre paréntesis, la cantidad de descriptores del grupo, y en naranja, los criterios de la regla ABCD.}
+  \label{fig:grupos}
+\end{figure}

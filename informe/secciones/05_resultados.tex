@@ -4,32 +4,9 @@
 
 \subsection{Mejoramiento}
 \frente{A}
-Salvo la hipótesis 1, los números de este apartado son de entrenamiento, porque con ellos se eligió cada paso. Según la etiqueta manual, 123 de las 200 imágenes tienen pelos sobre la lesión o tocando su borde (82 de entrenamiento y 41 de prueba). Frente a esa etiqueta, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,65 y una especificidad de 0,86 (índice de Youden 0,51), y el cierre de la primera etapa, con 0,84 y 0,31 (0,15). Como el Youden de 0,51 se mide con las mismas imágenes con que se eligieron los parámetros, se repitió la elección con validación cruzada estratificada de 5 particiones: en las imágenes que quedaron afuera el Youden es 0,39 $\pm$ 0,19, y en las cinco particiones ganan cuatro combinaciones distintas, casi todas con el umbral alto de 0,15, así que los valores exactos de los parámetros importan poco. El cierre encuentra los pelos, pero también marca como pelo la red de pigmento: en las imágenes sin pelos ocupa más del 10\,\% de la lesión en 13 de 58 y hasta el 77,6\,\% en una, mientras que el detector por crestas no pasa del 1,7\,\% en ninguna (figura~\ref{fig:a2}). Contra los pelos pintados a mano en 31 imágenes, el detector encuentra el 22\,\% del pelo que está sobre la lesión y el 41\,\% del que está sobre la piel, y la mitad de lo que marca es pelo (precisión 0,48, contra 0,22 del cierre). Se le escapan sobre todo los pelos finos y los que cruzan la lesión, donde se pegan a la red y el esqueleto los corta en tramos cortos. Sumarle una apertura con segmentos de recta de 51\,px en 12 orientaciones, que recupera los pelos rectos y largos, sube lo detectado sobre la lesión al 33\,\%, pero vuelve a marcar red (hasta el 21,9\,\% de la lesión en una imagen sin pelos) y no cambia el Dice (0,912 sin rectas y 0,913 con rectas en las imágenes con pelos, $p = 0{,}37$), así que se descartó.
+Según la etiqueta manual, 123 de las 200 imágenes tienen pelos sobre la lesión o tocando su borde (82 de entrenamiento y 41 de prueba). En entrenamiento, el detector por crestas decide si una imagen tiene pelos con una sensibilidad de 0,65 y una especificidad de 0,86 (índice de Youden 0,51), y el cierre de la primera etapa, con 0,84 y 0,31 (Youden 0,15). Con validación cruzada de 5 particiones, el Youden del detector baja a 0,39 $\pm$ 0,19. El cierre encuentra los pelos, pero también marca como pelo la red de pigmento, que en las imágenes sin pelos ocupa más del 10\,\% de la lesión en 13 de 58 y hasta el 77,6\,\% en una, mientras que el detector por crestas no pasa del 1,7\,\% en ninguna (figura~\ref{fig:a2} del anexo). Contra los pelos pintados a mano en 31 imágenes, el detector encuentra el 22\,\% del pelo que está sobre la lesión y el 41\,\% del que está sobre la piel, con una precisión de 0,48 contra 0,22 del cierre. Sumarle una apertura con segmentos de recta recupera más pelo sobre la lesión (33\,\%), pero vuelve a marcar red y no cambia el Dice (0,912 contra 0,913, $p = 0{,}37$), así que se descartó.
 
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.6\linewidth]{a2_cursada_vs_final}
-  \caption{Las tres imágenes de entrenamiento sin pelos en las que el cierre marcaba más lesión como pelo (en amarillo), y lo que marca el detector por crestas.}
-  \label{fig:a2}
-\end{figure}
-
-Para el relleno se usó Navier-Stokes. En el experimento con la verdad conocida (49 imágenes sin pelos con una máscara de pelos pegada) tuvo el menor error de color, con un $\Delta E$ medio de 2,95, contra 3,08 de Telea, 3,04 del biharmónico y 4,45 de la interpolación bicúbica, y fue el mejor en 28 de las 49 imágenes; la diferencia con Telea es chica pero se repite imagen por imagen (Wilcoxon, $p<10^{-12}$). En la segmentación de las 82 imágenes con pelos, los cuatro métodos dieron el mismo Dice medio (0,912). Rellenar los reflejos y suavizar con cualquiera de los tres filtros tampoco cambió el Dice en más de 0,003 en ninguna imagen, porque la segmentación ya suaviza el canal azul con un gaussiano; por eso no se suaviza, y los reflejos se rellenan sólo para que no cuenten como color blanco.
-
-\begin{table}[h]
-  \centering\footnotesize
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Imágenes de entrenamiento & $n$ & Sin quitar pelos & Cierre & Crestas & Wilcoxon (crestas vs.\ cierre) \\
-    \midrule
-    Con pelos & 82 & 0,907 & 0,909 & 0,912 & $p = 0{,}12$ (una cola) \\
-    Sin pelos & 58 & 0,921 & 0,908 & 0,921 & $p = 0{,}069$ (dos colas) \\
-    \bottomrule
-  \end{tabular}
-  \caption{Dice medio de la segmentación según cómo se quitan los pelos (ensayo de la hipótesis 1 con entrenamiento).}
-  \label{tab:h1}
-\end{table}
-
-En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detector por crestas mejora el Dice de las imágenes con pelos en 21 imágenes y lo empeora en 12 respecto del cierre, y en las imágenes sin pelos, donde el cierre borra red de pigmento y baja el Dice de 0,921 a 0,908, lo deja igual que sin hacer nada (mejora en 14 y empeora en 2). Ninguna de las dos diferencias llega a ser significativa. Los pelos de PH2 rara vez hacen fallar la segmentación, ya que con pelos el Dice es 0,907 aun sin quitarlos.
+Para el relleno se eligió Navier-Stokes, que en el experimento con la verdad conocida (49 imágenes) tuvo el menor error de color, con un $\Delta E$ medio de 2,95 contra 3,08 de Telea, 3,04 del biharmónico y 4,45 de la interpolación bicúbica. Los cuatro métodos dieron el mismo Dice medio (0,912) en las imágenes con pelos. Rellenar los reflejos y suavizar con cualquiera de los tres filtros tampoco cambió el Dice en más de 0,003 en ninguna imagen, porque la segmentación ya suaviza el canal azul, así que no se suaviza y los reflejos se rellenan sólo para que no cuenten como color blanco. En entrenamiento, el cierre bajaba el Dice de las imágenes sin pelos de 0,921 a 0,908 y el detector por crestas no (tabla~\ref{tab:h1} del anexo).
 
 \begin{table}[h]
   \centering\footnotesize
@@ -41,16 +18,16 @@ En el ensayo de la hipótesis 1 con entrenamiento (tabla~\ref{tab:h1}), el detec
     Sin pelos & 19 & 0,938 & 0,937 & 0,938 & 1 / 0 & $p = 0{,}28$ (dos colas) \\
     \bottomrule
   \end{tabular}
-  \caption{Hipótesis 1 en las 60 imágenes de prueba: Dice medio de la segmentación según cómo se quitan los pelos. Mejora o empeora: diferencia de Dice mayor que 0,005 entre crestas y cierre.}
+  \caption{Dice medio de la segmentación de las 60 imágenes de prueba según cómo se quitan los pelos (hipótesis 1). Se cuenta que una imagen mejora o empeora cuando la diferencia de Dice entre crestas y cierre supera 0,005.}
   \label{tab:h1_prueba}
 \end{table}
 
-En las 60 imágenes de prueba (tabla~\ref{tab:h1_prueba}), usadas una sola vez, el detector por crestas mejoró el Dice de las imágenes con pelos en 10 imágenes y lo empeoró en una respecto del cierre, con un Dice medio de 0,913 contra 0,907, pero la diferencia no llegó a ser significativa ($p = 0{,}069$); frente a no quitar los pelos (0,909) sí lo fue ($p = 0{,}006$). En las imágenes sin pelos no empeoró la segmentación (0,938, igual que sin quitar pelos, $p = 0{,}43$). La primera mitad de la hipótesis 1 no se confirma y la segunda sí. A diferencia de entrenamiento, en prueba el cierre tampoco dañó las imágenes sin pelos (0,937), probablemente porque entre esas 19 hay pocas con la red marcada. El detector decidió si la imagen tenía pelos con una sensibilidad de 0,66 y una especificidad de 0,79 (Youden 0,45), entre el valor de entrenamiento y el que anticipaba la validación cruzada.
+\paragraph{Hipótesis 1.} En las 60 imágenes de prueba (tabla~\ref{tab:h1_prueba}), el detector por crestas mejoró el Dice de las imágenes con pelos en 10 imágenes y lo empeoró en una respecto del cierre, con un Dice medio de 0,913 contra 0,907, pero la diferencia no fue significativa ($p = 0{,}069$). Frente a no quitar los pelos (0,909) sí lo fue ($p = 0{,}006$). En las imágenes sin pelos no empeoró la segmentación. La primera mitad de la hipótesis 1 no se confirma y la segunda sí. El detector decidió si la imagen tenía pelos con una sensibilidad de 0,66 y una especificidad de 0,79, entre el valor de entrenamiento y el que anticipaba la validación cruzada.
 
 \subsection{Segmentación y criterios}
 \frente{B}
 % Números de PRUEBA: salen de la sección 3 de segmentacion_final.ipynb y de la sección 6 de criterios_final.ipynb.
-En las 60 imágenes de prueba (tabla~\ref{tab:m3_prueba}) el crecimiento de regiones obtuvo un Dice medio de 0,921 y Random Walker, de 0,918. La diferencia es muy chica, con una mediana de $-0{,}002$, pero va casi siempre en la misma dirección (Wilcoxon, $p = 3\cdot10^{-6}$), y si sólo se cuentan las diferencias mayores que 0,01, Random Walker fue mejor en una imagen y peor en tres. Las 5 imágenes con Dice menor que 0,85 se quedan cortas, y en 4 de ellas los cuatro métodos coinciden entre sí, así que, igual que en entrenamiento, las fallas vienen de una periferia que en el canal azul se confunde con la piel y no de un método en particular. Otsu tuvo el mejor Dice en prueba (0,934), pero en entrenamiento, donde se eligió el método, fallaba en más imágenes y se pasaba el doble (exceso mediano de 0,023 contra 0,011).
+En prueba (tabla~\ref{tab:m3_prueba}) el crecimiento de regiones obtuvo un Dice medio de 0,921 y Random Walker, de 0,918. La diferencia es muy chica, con una mediana de $-0{,}002$, pero va casi siempre en la misma dirección (Wilcoxon, $p = 3\cdot10^{-6}$). Las 5 imágenes con Dice menor que 0,85 se quedan cortas, y en 4 de ellas los cuatro métodos coinciden entre sí, así que, igual que en entrenamiento, las fallas vienen de una periferia que en el canal azul se confunde con la piel. Otsu tuvo el mejor Dice en prueba (0,934), pero en entrenamiento, donde se eligió el método, fallaba en más imágenes y se pasaba el doble a la piel (exceso mediano de 0,023 contra 0,011).
 
 \begin{table}[h]
   \centering\footnotesize
@@ -64,41 +41,17 @@ En las 60 imágenes de prueba (tabla~\ref{tab:m3_prueba}) el crecimiento de regi
     Otsu                    & 0,934 & 0,956 & 2 & 0,915 & 0,983 & 0,010 & 19,4 \\
     \bottomrule
   \end{tabular}
-  \caption{Segmentación de las 60 imágenes de prueba. Fallas: imágenes con Dice menor que 0,7. Sensibilidad y especificidad por píxel; el exceso y la distancia de Hausdorff al percentil 95 son medianas.}
+  \caption{Segmentación de las 60 imágenes de prueba. Se cuentan como fallas las imágenes con Dice menor que 0,7. Sensibilidad y especificidad por píxel; el exceso y la distancia de Hausdorff al percentil 95 son medianas.}
   \label{tab:m3_prueba}
 \end{table}
 
-\paragraph{Hipótesis 4.} En prueba, la A de la forma tuvo un $\kappa$ de 0,28 con el dermatólogo y la A que cuenta un eje como asimétrico si lo es en forma o en color, de 0,40 (tabla~\ref{tab:h4}). La diferencia es de 0,12, pero su intervalo de confianza del 95\,\% por \emph{bootstrap} pareado (2000 sorteos) va de $-0{,}03$ a $0{,}28$ e incluye al cero, así que la hipótesis 4 no se confirma. La dirección es la misma que en entrenamiento, donde el $\kappa$ pasaba de 0,47 a 0,54, y la nueva A mejora el TDS, cuyo AUC en prueba sube de 0,78 a 0,82 (tabla~\ref{tab:clasificacion}). La figura~\ref{fig:pigmento} muestra el tipo de lesión que explica la mejora, simétrica en forma pero no en color.
+\paragraph{Hipótesis 4.} En prueba, la A de la forma tuvo un $\kappa$ de 0,284 con el dermatólogo y la A que cuenta un eje como asimétrico si lo es en forma o en color, de 0,403. La diferencia es de 0,119, pero su intervalo de confianza del 95\,\% por \emph{bootstrap} pareado va de $-0{,}027$ a $0{,}282$ e incluye al cero, así que la hipótesis 4 no se confirma. La dirección es la misma que en entrenamiento, y la nueva A mejora el TDS, cuyo AUC en prueba sube de 0,78 a 0,82 (tabla~\ref{tab:clasificacion}). La figura~\ref{fig:pigmento} del anexo muestra el tipo de lesión que explica la mejora, simétrica en forma pero no en color.
 
-\begin{table}[h]
-  \centering\footnotesize
-  \begin{tabular}{@{}lc@{}}
-    \toprule
-    A & $\kappa$ con el dermatólogo (prueba) \\
-    \midrule
-    Sólo forma (primera etapa)          & 0,284 \\
-    Forma o color ($\Delta E > 9{,}5$)  & 0,403 \\
-    Diferencia (IC 95\,\%)              & 0,119 ($-0{,}027$ a $0{,}282$) \\
-    \bottomrule
-  \end{tabular}
-  \caption{Hipótesis 4: acuerdo de A con el dermatólogo en las 60 imágenes de prueba. El intervalo de la diferencia es por \emph{bootstrap} pareado con 2000 sorteos.}
-  \label{tab:h4}
-\end{table}
-
-\begin{figure}[h]
-  \centering
-  \includegraphics[width=0.8\linewidth]{m4_asimetria_pigmento}
-  \caption{Asimetría del pigmento en dos lesiones de entrenamiento simétricas en forma. Arriba, una que el dermatólogo consideró simétrica; abajo, una con A = 2 para el dermatólogo, con una mitad más oscura que la otra. De izquierda a derecha: la lesión, el $\Delta E$ entre cada píxel y su reflejo, y los centroides de la forma y del pigmento.}
-  \label{fig:pigmento}
-\end{figure}
-
-\paragraph{Forma del borde y color.} En entrenamiento, las medidas de forma separan a las lesiones sospechosas: la solidez con un AUC de 0,70, la irregularidad de Fourier con 0,69, la dimensión fractal con 0,66 y el alargamiento con 0,61, contra 0,71 de la circularidad. La solidez y la irregularidad se correlacionan fuertemente con la circularidad (Spearman de 0,96 y $-0{,}80$) y el alargamiento mucho menos ($-0{,}45$), así que lo que separa a las sospechosas es sobre todo la irregularidad del borde y no el alargamiento. La cantidad de colores por superpíxeles separa algo menos que C (AUC de 0,73 contra 0,79), aunque se relaciona más con la cuenta del dermatólogo, por lo que queda como descriptor de los modelos, donde la forma del contorno resultó uno de los grupos más importantes.
+\paragraph{Forma del borde y color.} En entrenamiento, la solidez separa a las lesiones sospechosas con un AUC de 0,70, la irregularidad de Fourier con 0,69, la dimensión fractal con 0,66 y el alargamiento con 0,61, contra 0,71 de la circularidad. Como el alargamiento es la medida menos correlacionada con la circularidad, lo que separa a las sospechosas es sobre todo la irregularidad del borde. La cantidad de colores por superpíxeles separa algo menos que C (AUC de 0,73 contra 0,79).
 
 \subsection{Clasificación}
 \frente{C}
-Los hiperparámetros y la reducción se eligieron con validación cruzada sobre entrenamiento. La SVM se quedó con la PCA, aunque prácticamente empatada con la selección por correlación (AUC de 0,882 contra 0,880), con $C = 1$ y $\gamma = 0{,}01$; el Random Forest, con la selección por correlación (0,894 contra 0,856), con árboles sin límite de profundidad, al menos 3 imágenes por hoja y la mitad de los descriptores en cada división. Los dos usan los 69 descriptores de la imagen.
-
-La tabla~\ref{tab:clasificacion} resume el desempeño en las 60 imágenes de prueba (36 sospechosas y 24 nevos comunes). Con el umbral clínico de 4,75, el TDS casi no da falsos positivos (especificidad 0,96), pero deja escapar dos de cada tres lesiones sospechosas (sensibilidad 0,39): con el D adaptado, el puntaje queda por debajo del de la regla original. Con el umbral de Youden de entrenamiento (3,25) la sensibilidad sube a 0,78 con una especificidad de 0,79, y esa es la referencia con la que se comparan los modelos. Calcular A con la asimetría del pigmento mejoró el TDS: con la A de sólo forma su AUC baja de 0,82 a 0,78.
+En la validación cruzada sobre entrenamiento, la SVM se quedó con la PCA, prácticamente empatada con la selección por correlación (AUC de 0,882 contra 0,880), con $C = 1$ y $\gamma = 0{,}01$, y el Random Forest con la selección por correlación (0,894 contra 0,856), con árboles sin límite de profundidad y al menos 3 imágenes por hoja. La tabla~\ref{tab:clasificacion} resume el desempeño en las 60 imágenes de prueba. Con el umbral clínico de 4,75, el TDS casi no da falsos positivos (especificidad 0,96), pero deja escapar dos de cada tres lesiones sospechosas (sensibilidad 0,39), porque con el D adaptado el puntaje queda por debajo del de la regla original. Con el umbral de Youden de entrenamiento (3,25) la sensibilidad sube a 0,78 con una especificidad de 0,79, y esa es la referencia con la que se comparan los modelos.
 
 \begin{table}[h]
   \centering\footnotesize
@@ -113,30 +66,17 @@ La tabla~\ref{tab:clasificacion} resume el desempeño en las 60 imágenes de pru
     Random Forest                    & 23 / 13 & 5 / 19 & 0,64 & 0,79 & 0,72 & 0,84 (0,74--0,93) \\
     \bottomrule
   \end{tabular}
-  \caption{Clasificación de lesiones sospechosas en las 60 imágenes de prueba. VP y FN: sospechosas detectadas y no detectadas; FP y VN: nevos comunes marcados y no marcados como sospechosos. El intervalo del AUC es por \emph{bootstrap} estratificado (2000 sorteos).}
+  \caption{Clasificación de lesiones sospechosas en las 60 imágenes de prueba. VP y FN son las sospechosas detectadas y no detectadas, y FP y VN, los nevos comunes marcados y no marcados como sospechosos. El intervalo del AUC es por \emph{bootstrap} estratificado (2000 sorteos).}
   \label{tab:clasificacion}
 \end{table}
 
-\paragraph{Hipótesis 2.} Los dos modelos separan los grupos tan bien como el TDS, pero no mejor (figura~\ref{fig:roc}). La diferencia de AUC con el TDS es de $-0{,}014$ para la SVM (IC 95\,\%: $-0{,}122$ a $0{,}083$) y de $+0{,}013$ para el Random Forest ($-0{,}091$ a $0{,}118$), y ambos intervalos incluyen al cero, así que la hipótesis 2 no se confirma. Las curvas ROC se cruzan: el TDS es algo mejor con especificidades altas y el Random Forest con sensibilidades altas. Con los umbrales elegidos en entrenamiento, los dos modelos quedan con menos sensibilidad que el TDS (0,64 contra 0,78) a igual especificidad. Como 60 imágenes son pocas, la comparación se repitió con validación cruzada estratificada sobre las 200 (5 particiones $\times$ 10 repeticiones): el AUC medio es 0,84 $\pm$ 0,05 para el TDS, 0,85 $\pm$ 0,05 para la SVM y 0,87 $\pm$ 0,05 para el Random Forest, que le gana al TDS en 37 de las 50 particiones. Esa tendencia a favor del Random Forest es consistente, pero de una magnitud (alrededor de 0,03) menor que la variación entre particiones.
-
-\paragraph{Hipótesis 3.} Agregar los 18 descriptores wavelet aumenta el AUC en prueba en 0,012 para la SVM ($-0{,}032$ a $0{,}058$) y en 0,030 para el Random Forest ($-0{,}021$ a $0{,}088$). La dirección es la esperada, pero ninguna diferencia es significativa, así que la hipótesis 3 tampoco se confirma.
-
 \begin{figure}[h]
   \centering
-  \begin{subfigure}[b]{0.42\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{m8_roc_prueba}
-    \caption{Curvas ROC en prueba.}
-  \end{subfigure}
-
-  \medskip
-  \begin{subfigure}[b]{\linewidth}
-    \centering
-    \includegraphics[width=0.95\linewidth]{m8_importancia_grupos}
-    \caption{Importancia por grupo de descriptores.}
-  \end{subfigure}
-  \caption{(a) Curvas ROC del TDS (con la A de forma o color) y de los dos modelos en las 60 imágenes de prueba. (b) Caída del AUC en prueba al permutar a la vez todos los descriptores de cada grupo (media y desvío en 50 repeticiones); entre paréntesis, la cantidad de descriptores del grupo, y en naranja, los criterios de la regla ABCD.}
+  \includegraphics[width=0.34\linewidth]{m8_roc_prueba}
+  \caption{Curvas ROC del TDS (con la A de forma o color) y de los dos modelos en las 60 imágenes de prueba.}
   \label{fig:roc}
 \end{figure}
 
-\paragraph{En qué se apoyan los modelos.} Al permutar grupos de descriptores (figura~\ref{fig:roc}b), la información más importante para los dos modelos es la \textbf{asimetría del pigmento}: mezclarla baja el AUC en 0,07 en la SVM y en 0,14 en el Random Forest, el doble o más que cualquier otro grupo. Descriptor por descriptor, en el Random Forest el más importante es la diferencia de color entre las dos mitades del eje menor (caída de 0,09), y en la SVM, la A calculada con forma o color (caída de 0,03, figura~\ref{fig:importancia} del anexo). Le siguen la forma del contorno (sobre todo los coeficientes de Fourier, en la SVM) y los detectores de estructuras (sobre todo el velo azul-blanquecino, en el Random Forest). Los cuatro criterios de la regla, como grupo, aportan poco, porque su información ya está en descriptores más detallados que los modelos prefieren, como la asimetría del color frente al valor entero de A. La red de pigmento medida con el filtro de crestas y los superpíxeles no aportan nada que no aporten los demás, y el wavelet, poco. Los modelos se apoyan, entonces, en los mismos aspectos que mira el dermatólogo (asimetría, borde y estructuras), pero medidos de forma continua y más fina que la regla.
+\paragraph{Hipótesis 2 y 3.} Los dos modelos separan los grupos tan bien como el TDS, pero no mejor (figura~\ref{fig:roc}). La diferencia de AUC con el TDS es de $-0{,}014$ para la SVM (IC 95\,\% de $-0{,}122$ a $0{,}083$) y de $+0{,}013$ para el Random Forest ($-0{,}091$ a $0{,}118$), y como ambos intervalos incluyen al cero, la hipótesis 2 no se confirma. Con los umbrales elegidos en entrenamiento, los dos modelos quedan con menos sensibilidad que el TDS (0,64 contra 0,78) a igual especificidad. Con validación cruzada estratificada sobre las 200 imágenes (5 particiones repetidas 10 veces), el AUC medio es 0,84 $\pm$ 0,05 para el TDS, 0,85 $\pm$ 0,05 para la SVM y 0,87 $\pm$ 0,05 para el Random Forest, que le gana al TDS en 37 de las 50 particiones. Agregar los 18 descriptores wavelet aumenta el AUC en prueba en 0,012 para la SVM ($-0{,}032$ a $0{,}058$) y en 0,030 para el Random Forest ($-0{,}021$ a $0{,}088$), en la dirección esperada pero sin diferencias significativas, así que la hipótesis 3 tampoco se confirma.
+
+\paragraph{En qué se apoyan los modelos.} Al permutar grupos de descriptores (figura~\ref{fig:grupos} del anexo), la información más importante para los dos modelos es la asimetría del pigmento, cuya permutación baja el AUC en 0,07 en la SVM y en 0,14 en el Random Forest, el doble o más que cualquier otro grupo. Le siguen la forma del contorno, sobre todo los coeficientes de Fourier en la SVM, y los detectores de estructuras, sobre todo el velo azul-blanquecino en el Random Forest. Los cuatro criterios de la regla aportan poco como grupo, porque su información ya está en descriptores más detallados. Los modelos se apoyan, entonces, en los mismos aspectos que mira el dermatólogo, pero medidos de forma continua.
