@@ -49,13 +49,50 @@ En las 60 imágenes de prueba (tabla~\ref{tab:h1_prueba}), usadas una sola vez, 
 
 \subsection{Segmentación y criterios}
 \frente{B}
-% Números de PRUEBA: salen de la sección 3 de segmentacion_final.ipynb y de la sección 6 de criterios_final.ipynb
-% (CORRIDA_FINAL = True, una sola vez, después de la integración). Tablas: m3_metodos_final_prueba.tex y m4_hipotesis4.tex.
-\pendiente{Tabla m3\_metodos\_final\_prueba: Dice, sensibilidad, especificidad, exceso y Hausdorff 95 del crecimiento de regiones y de Random Walker en prueba, con la prueba de Wilcoxon. Figura m3\_metricas o m3\_fallas\_rw: las fallas se quedan cortas en la periferia clara. Dice entre métodos: cuántas de las mal segmentadas son de borde ambiguo y cuántas difíciles.}
+% Números de PRUEBA: salen de la sección 3 de segmentacion_final.ipynb y de la sección 6 de criterios_final.ipynb.
+En las 60 imágenes de prueba (tabla~\ref{tab:m3_prueba}) el crecimiento de regiones obtuvo un Dice medio de 0,921 y Random Walker, de 0,918. La diferencia es muy chica, con una mediana de $-0{,}002$, pero va casi siempre en la misma dirección (Wilcoxon, $p = 3\cdot10^{-6}$), y si sólo se cuentan las diferencias mayores que 0,01, Random Walker fue mejor en una imagen y peor en tres. Las 5 imágenes con Dice menor que 0,85 se quedan cortas, y en 4 de ellas los cuatro métodos coinciden entre sí, así que, igual que en entrenamiento, las fallas vienen de una periferia que en el canal azul se confunde con la piel y no de un método en particular. Otsu tuvo el mejor Dice en prueba (0,934), pero en entrenamiento, donde se eligió el método, fallaba en más imágenes y se pasaba el doble (exceso mediano de 0,023 contra 0,011).
 
-\pendiente{Hipótesis 4 (tabla m4\_hipotesis4): $\kappa$ de A con el dermatólogo en prueba, sólo forma contra forma o color, con el intervalo por \emph{bootstrap} de la diferencia, y el AUC del TDS con cada A. Figura m4\_asimetria\_pigmento con un ejemplo. En entrenamiento: $\kappa$ 0,44 $\rightarrow$ 0,55 y AUC del TDS 0,83 $\rightarrow$ 0,86.}
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Método & Dice medio & Dice mediana & Fallas & Sens. & Espec. & Exceso & HD95 (px) \\
+    \midrule
+    Crecimiento de regiones & 0,921 & 0,950 & 2 & 0,890 & 0,986 & 0,006 & 22,2 \\
+    Random Walker           & 0,918 & 0,947 & 2 & 0,885 & 0,986 & 0,007 & 22,0 \\
+    \emph{Watershed}        & 0,921 & 0,945 & 2 & 0,888 & 0,985 & 0,010 & 24,0 \\
+    Otsu                    & 0,934 & 0,956 & 2 & 0,915 & 0,983 & 0,010 & 19,4 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Segmentación de las 60 imágenes de prueba. Fallas: imágenes con Dice menor que 0,7. Sensibilidad y especificidad por píxel; el exceso y la distancia de Hausdorff al percentil 95 son medianas.}
+  \label{tab:m3_prueba}
+\end{table}
 
-\pendiente{Forma del borde y superpíxeles (tablas m4\_forma\_borde y m4\_superpixeles, figura m4\_forma\_borde): las cuatro medidas de forma separan a las sospechosas (en entrenamiento, AUC de 0,65 a 0,74), sobre todo la irregularidad y no el alargamiento. Sensibilidad a los umbrales: figura m4\_sensibilidad\_umbrales, ya descripta en Desarrollo.}
+\paragraph{Hipótesis 4.} En prueba, la A de la forma tuvo un $\kappa$ de 0,28 con el dermatólogo y la A que cuenta un eje como asimétrico si lo es en forma o en color, de 0,40 (tabla~\ref{tab:h4}). La diferencia es de 0,12, pero su intervalo de confianza del 95\,\% por \emph{bootstrap} pareado (2000 sorteos) va de $-0{,}03$ a $0{,}28$ e incluye al cero, así que la hipótesis 4 no se confirma. La dirección es la misma que en entrenamiento, donde el $\kappa$ pasaba de 0,47 a 0,54, y la nueva A mejora el TDS, cuyo AUC en prueba sube de 0,78 a 0,82 (tabla~\ref{tab:clasificacion}). La figura~\ref{fig:pigmento} muestra el tipo de lesión que explica la mejora, simétrica en forma pero no en color.
+
+\begin{table}[h]
+  \centering\footnotesize
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    A & $\kappa$ con el dermatólogo (prueba) \\
+    \midrule
+    Sólo forma (primera etapa)          & 0,284 \\
+    Forma o color ($\Delta E > 9{,}5$)  & 0,403 \\
+    Diferencia (IC 95\,\%)              & 0,119 ($-0{,}027$ a $0{,}282$) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Hipótesis 4: acuerdo de A con el dermatólogo en las 60 imágenes de prueba. El intervalo de la diferencia es por \emph{bootstrap} pareado con 2000 sorteos.}
+  \label{tab:h4}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{m4_asimetria_pigmento}
+  \caption{Asimetría del pigmento en dos lesiones de entrenamiento simétricas en forma. Arriba, una que el dermatólogo consideró simétrica; abajo, una con A = 2 para el dermatólogo, con una mitad más oscura que la otra. De izquierda a derecha: la lesión, el $\Delta E$ entre cada píxel y su reflejo, y los centroides de la forma y del pigmento.}
+  \label{fig:pigmento}
+\end{figure}
+
+\paragraph{Forma del borde y color.} En entrenamiento, las medidas de forma separan a las lesiones sospechosas: la solidez con un AUC de 0,70, la irregularidad de Fourier con 0,69, la dimensión fractal con 0,66 y el alargamiento con 0,61, contra 0,71 de la circularidad. La solidez y la irregularidad se correlacionan fuertemente con la circularidad (Spearman de 0,96 y $-0{,}80$) y el alargamiento mucho menos ($-0{,}45$), así que lo que separa a las sospechosas es sobre todo la irregularidad del borde y no el alargamiento. La cantidad de colores por superpíxeles separa algo menos que C (AUC de 0,73 contra 0,79), aunque se relaciona más con la cuenta del dermatólogo, por lo que queda como descriptor de los modelos, donde la forma del contorno resultó uno de los grupos más importantes.
 
 \subsection{Clasificación}
 \frente{C}

@@ -6,8 +6,9 @@ Uso, desde la carpeta del repo:
 
 1. Elegir una imagen de PH2 (conjunto de prueba) o una imagen propia.
 2. Procesar: corre el algoritmo en segundo plano y muestra el avance en el registro. Usa los
-   métodos que elegimos en cada módulo (el cierre para los pelos en M1, el crecimiento de
-   regiones en M3), los mismos que usa main.py: el usuario no elige métodos.
+   métodos que elegimos en cada módulo (el mejoramiento final en M1, con el detector de pelos
+   por crestas y el relleno de pelos y reflejos, y el crecimiento de regiones en M3), los mismos
+   que usa main.py: el usuario no elige métodos.
 3. Ver los resultados: A, B, C, D, el TDS, el TDS extendido y la clasificación, comparados
    con PH2; los ejes de simetría, el borde por sector y el mapa de colores; las zonas y los
    mapas de textura; los atributos GLCM y los contrastes entre zonas.
@@ -67,8 +68,9 @@ LADO_MAXIMO = 768   # píxeles: las imágenes propias se achican al tamaño de P
 TIPOS_IMAGEN = [("Imágenes", "*.png *.jpg *.jpeg *.bmp *.PNG *.JPG *.JPEG *.BMP"), ("Todos los archivos", "*.*")]
 TOTAL_PASOS = 7
 MODELOS_GUARDADOS = TABLA.parent / "modelos_interfaz.joblib"
-METODO_PELOS = "cierre"   # el elegido en M1; es el mismo que usa procesamiento_completo.procesar
+METODO_PELOS = "final"    # el elegido en M1; es el mismo que usa procesamiento_completo.procesar
 NOMBRES_METODO = {"ninguno": "ninguno", "mediana": "un filtro de mediana", "cierre": "un cierre morfológico",
+                  "final": "el detector por crestas y el relleno de Navier-Stokes",
                   "otsu": "el umbral de Otsu", "crecimiento": "crecimiento de regiones", "watershed": "watershed",
                   "kmeans": "k-means", "chan_vese": "Chan-Vese"}
 
@@ -830,7 +832,8 @@ class Aplicacion(tk.Tk):
         res["v"] = mejoramiento.a_hsv(res["mejorada"])[..., 2]
 
         paso(2, "Segmentación (M3)")
-        res["automatica"] = res["mascara"] = etapa("M3", segmentacion.segmentar, res["mejorada"], res["valida"])
+        res["automatica"] = res["mascara"] = etapa("M3", segmentacion.segmentar,
+                                                   mejoramiento.imagen_para_segmentar(res["mejorada"]), res["valida"])
         if res["mascara"] is None:
             avisar("texto", "  ✖ Sin segmentación no se puede seguir con esta imagen\n", "error")
             avisar("listo", res, time.perf_counter() - inicio)
